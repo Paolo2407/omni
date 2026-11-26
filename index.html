@@ -1,0 +1,1992 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#E8ECE9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0C1110" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="OMNI"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Protocollo OMNI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* Layout: scheda di protocollo a colonna singola (max 560px), blocchi numerati in sequenza, barra di navigazione fissa in basso per il pollice */
+:root{
+  --bg:#E8ECE9; --surface:#FBFCFB; --surface-2:#F0F3F1; --ink:#111A17; --muted:#56655F; --line:#D2DAD6;
+  --accent:#2445D8; --accent-soft:#DDE4FB; --on-accent:#FFFFFF;
+  --signal:#D9481A; --signal-soft:#FAE2D7;
+  --good:#1B7A4B; --good-soft:#D8EEE2; --warn:#9A6500; --warn-soft:#F5E8CB; --bad:#B8322A; --bad-soft:#F6DCD9;
+  --stim-bg:#1D2326; --stim-ink:#F1F3F2;
+  --f-display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --f-body:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --r:14px; --r-s:9px;
+  --nav-h:64px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0C1110; --surface:#141B19; --surface-2:#1B2421; --ink:#E4EBE8; --muted:#8E9F98; --line:#29352F;
+    --accent:#8299FF; --accent-soft:#1D284F; --on-accent:#0C1110;
+    --signal:#FF7C49; --signal-soft:#3A1F14;
+    --good:#4DC48A; --good-soft:#12321F; --warn:#E2AF4A; --warn-soft:#342910; --bad:#F06C60; --bad-soft:#391816;
+    --stim-bg:#1D2326; --stim-ink:#F1F3F2;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0C1110; --surface:#141B19; --surface-2:#1B2421; --ink:#E4EBE8; --muted:#8E9F98; --line:#29352F;
+  --accent:#8299FF; --accent-soft:#1D284F; --on-accent:#0C1110;
+  --signal:#FF7C49; --signal-soft:#3A1F14;
+  --good:#4DC48A; --good-soft:#12321F; --warn:#E2AF4A; --warn-soft:#342910; --bad:#F06C60; --bad-soft:#391816;
+  --stim-bg:#1D2326; --stim-ink:#F1F3F2;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+body.ov-open{overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px calc(var(--nav-h) + 96px + env(safe-area-inset-bottom,0px))}
+
+/* Intestazione */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:6px 14px}
+.brand{display:flex;align-items:baseline;gap:8px;line-height:1}
+.brand b{font-family:var(--f-display);font-stretch:125%;font-weight:900;font-size:20px;letter-spacing:-.01em}
+.brand small{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.stato{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:4px 10px;font-size:12px;color:var(--muted)}
+.stato i{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.stato[data-s="db"] i{background:var(--good)}
+.stato[data-s="locale"] i{background:var(--warn)}
+.stato[data-s="app"] i{background:var(--good)}
+
+/* Tipografia */
+.stack{display:flex;flex-direction:column;gap:14px}
+.vh{display:flex;flex-direction:column;gap:6px;padding-block:4px 6px}
+h1,h2,h3{margin:0;text-wrap:balance}
+h1{font-family:var(--f-display);font-stretch:125%;font-weight:850;font-size:36px;line-height:1;letter-spacing:-.025em}
+h2{font-family:var(--f-display);font-stretch:112%;font-weight:800;font-size:19px;line-height:1.15;letter-spacing:-.01em}
+h3{font-size:17px;font-weight:700;line-height:1.25}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lead{color:var(--muted);max-width:60ch}
+.small{font-size:13px;color:var(--muted)}
+.mono,.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+/* Superfici */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card.key{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.sec-t{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-top:10px}
+.banner{border-radius:var(--r-s);padding:10px 12px;font-size:14px}
+.banner.bad{background:var(--bad-soft);color:var(--ink)}
+.banner.warn{background:var(--warn-soft);color:var(--ink)}
+.banner.good{background:var(--good-soft);color:var(--ink)}
+.banner.info{background:var(--accent-soft);color:var(--ink)}
+
+/* Pulsanti */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:11px;padding:12px 16px;font-weight:700;font-size:15px;background:var(--accent);color:var(--on-accent);min-height:46px;text-align:center}
+.btn.block{width:100%}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.soft{background:var(--accent-soft);color:var(--ink)}
+.btn.danger{background:var(--bad);color:var(--surface)}
+.btn.sm{min-height:36px;padding:7px 12px;font-size:13.5px;border-radius:9px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.link{background:none;border:0;padding:4px 0;color:var(--accent);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.row-btns{display:flex;gap:8px;flex-wrap:wrap}
+.row-btns>.btn{flex:1 1 auto}
+
+/* Pill */
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:3px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.acc{background:var(--accent-soft);color:var(--accent)}
+.pill.mute{background:var(--surface-2);color:var(--muted)}
+
+/* Campi */
+.field{display:flex;flex-direction:column;gap:7px}
+.field>label,.field>.lab{font-size:13px;font-weight:600;color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{flex:1 1 0;min-width:44px;min-height:42px;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;font-weight:600;font-size:14px;padding:6px 8px}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.scale-cap{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);font-size:20px;font-weight:600}
+.stepper output{font-family:var(--f-mono);font-size:22px;font-weight:600;min-width:84px;text-align:center}
+.inp{width:100%;min-height:46px;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:8px 12px;font-family:var(--f-mono);font-size:18px}
+
+/* Check-in riassunto */
+.ready{display:flex;align-items:center;gap:14px}
+.ready .val{font-family:var(--f-mono);font-size:40px;font-weight:600;line-height:1;letter-spacing:-.02em}
+.ready .val small{font-size:18px;color:var(--muted)}
+
+/* Liste */
+.list{display:flex;flex-direction:column}
+.list>*{border-top:1px solid var(--line)}
+.list>*:first-child{border-top:0}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0}
+.li .t{font-weight:600}
+.li .d{font-size:13px;color:var(--muted)}
+.li-btn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 0}
+.list>.li-btn:first-child{border-top:0}
+.li-btn .t{font-weight:650}
+.li-btn .d{font-size:13px;color:var(--muted)}
+.li-btn .r{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+
+/* Settimana */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 9px;border-radius:10px;background:var(--surface-2)}
+.wd.oggi{box-shadow:0 0 0 1.5px var(--ink) inset}
+.wd .l{font-family:var(--f-mono);font-size:10.5px;color:var(--muted)}
+.wd .n{font-family:var(--f-mono);font-weight:600;font-size:15px}
+.wd .m{display:flex;gap:3px;height:8px;align-items:center}
+.wd .m .s{width:12px;height:6px;border-radius:2px;background:var(--signal)}
+.wd .m .b{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);align-items:center;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend .s{width:12px;height:6px;border-radius:2px;background:var(--signal)}
+.legend .b{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.wd .m .p,.legend .p{width:6px;height:6px;border-radius:1.5px;background:var(--good)}
+
+/* Sessione */
+.blk{display:flex;flex-direction:column;gap:10px}
+.blk-h{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding-top:12px}
+.blk-n{font-family:var(--f-mono);font-size:12px;font-weight:600;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--surface)}
+.blk-h .m{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.check{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:11px 0;font-size:14.5px}
+.check:first-child{border-top:0}
+.check .box{width:22px;height:22px;border:1.5px solid var(--line);border-radius:6px;display:grid;place-items:center;background:var(--surface-2)}
+.check[aria-pressed="true"] .box{background:var(--good);border-color:var(--good);color:var(--surface)}
+.check[aria-pressed="true"] .tx{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.ex-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ex-code{font-family:var(--f-mono);font-size:12px;font-weight:600;color:var(--accent)}
+.lvl{display:flex;align-items:center;gap:6px}
+.lvl button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--surface-2);font-size:16px;font-weight:700;line-height:1}
+.lvl button:disabled{opacity:.35}
+.lvl .mono{font-size:12.5px;min-width:42px;text-align:center}
+.pips{display:inline-flex;gap:3px;align-items:center}
+.pips i{width:10px;height:6px;border-radius:2px;background:var(--line)}
+.pips i.on{background:var(--accent)}
+.cue{font-size:14px;color:var(--muted)}
+.target{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+.target b{font-family:var(--f-mono);font-weight:600}
+.sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sets.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.set{display:flex;flex-direction:column;gap:4px}
+.set label{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.set input{width:100%;height:52px;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;text-align:center;font-family:var(--f-mono);font-size:22px;font-weight:600}
+.set input.top{border-color:var(--good);background:var(--good-soft)}
+.tog{display:flex;gap:6px;flex-wrap:wrap}
+.tog button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);font-family:var(--f-mono);font-weight:600}
+.tog button[aria-pressed="true"]{background:var(--good);border-color:var(--good);color:var(--surface)}
+
+/* Barra recupero e toast */
+.restbar{position:fixed;left:0;right:0;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px) + 8px);z-index:30;display:flex;justify-content:center;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none}
+.restbar .in{pointer-events:auto;width:100%;max-width:528px;background:var(--ink);color:var(--surface);border-radius:14px;padding:10px 10px 10px 14px;display:flex;align-items:center;gap:10px;position:relative;overflow:hidden;box-shadow:0 8px 24px rgb(0 0 0 / .18)}
+.restbar .r-fill{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--signal);transform-origin:left}
+.restbar .r-l{font-size:12px;opacity:.75}
+.restbar .r-t{font-family:var(--f-mono);font-size:24px;font-weight:600;margin-right:auto}
+.restbar button{background:transparent;color:var(--surface);border:1px solid color-mix(in srgb,var(--surface) 35%,transparent);border-radius:9px;min-height:36px;padding:6px 10px;font-size:13px;font-weight:600}
+.toast{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));margin-inline:auto;width:fit-content;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px) + 78px);z-index:60;background:var(--ink);color:var(--surface);border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:12px;align-items:center;max-width:520px;box-shadow:0 8px 24px rgb(0 0 0 / .2)}
+.toast .t-act{background:none;border:0;color:var(--surface);font-weight:700;text-decoration:underline;padding:4px}
+
+/* Navigazione */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:var(--nav-h)}
+.tabs button{position:relative;min-width:0;padding:0 2px;background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-stretch:92%;font-weight:600;color:var(--muted)}
+.tabs .ind{position:absolute;top:9px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--surface)}
+.tabs .ind.due{background:var(--signal)}
+.tabs button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-current="page"]{color:var(--ink)}
+.tabs button[aria-current="page"] svg{stroke:var(--accent)}
+
+/* Overlay: timer e laboratorio */
+.ov{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));overflow-y:auto}
+.ov-in{max-width:560px;width:100%;margin:0 auto;flex:1;display:flex;flex-direction:column;gap:14px;min-height:0}
+.ov-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ov-body{flex:1;display:flex;flex-direction:column;gap:14px;min-height:0}
+.big{font-family:var(--f-mono);font-weight:600;font-size:clamp(76px,27vw,168px);line-height:.95;letter-spacing:-.04em;text-align:center;font-variant-numeric:tabular-nums}
+.phase{font-family:var(--f-display);font-stretch:125%;font-weight:900;font-size:clamp(28px,9vw,44px);text-align:center;letter-spacing:-.02em;line-height:1}
+.tm{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;border-radius:20px;padding:20px;background:var(--surface);border:1px solid var(--line)}
+.tm[data-t="lavoro"]{background:var(--signal-soft);border-color:var(--signal)}
+.tm[data-t="lavoro"] .phase{color:var(--signal)}
+.tm[data-t="pausa"] .phase{color:var(--good)}
+.tm .meta{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ink);transform-origin:left}
+
+.zona{flex:1;min-height:320px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--surface-2);border:1px solid var(--line);user-select:none;-webkit-user-select:none;touch-action:manipulation;position:relative;overflow:hidden}
+.zona[data-s="via"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.zona[data-s="errore"]{background:var(--bad-soft)}
+.zona[data-s="ok"]{background:var(--good-soft)}
+.z-msg{font-family:var(--f-display);font-stretch:118%;font-weight:800;font-size:26px;text-align:center}
+.z-cnt{font-family:var(--f-mono);font-size:13px;color:inherit;opacity:.75}
+.zona.split{flex-direction:row;gap:0;padding:0}
+.zona .half{flex:1;align-self:stretch;display:grid;place-items:center;border-right:1px dashed var(--line)}
+.zona .half:last-child{border-right:0}
+.zona .dot{width:84px;height:84px;border-radius:50%;background:var(--accent);visibility:hidden}
+.zona .dot.on{visibility:visible}
+.zona .over{position:absolute;top:14px;left:0;right:0;text-align:center;pointer-events:none}
+
+.cf-display{font-family:var(--f-mono);font-size:clamp(84px,30vw,150px);font-weight:600;text-align:center;min-height:1.2em;line-height:1.2}
+.cf-entry{font-family:var(--f-mono);font-size:28px;font-weight:600;letter-spacing:.12em;text-align:center;min-height:44px;padding:4px 0;border-bottom:2px solid var(--line);word-break:break-all}
+.cf-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cf-pad button{height:58px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-family:var(--f-mono);font-size:24px;font-weight:600}
+.cf-pad button.ok{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-family:var(--f-body);font-size:16px;font-weight:700}
+.cf-pad button:disabled{opacity:.35}
+.cf-msg{text-align:center;font-weight:600;min-height:1.5em}
+
+.stroop{flex:1;min-height:200px;border-radius:20px;background:var(--stim-bg);color:var(--stim-ink);display:grid;place-items:center;font-family:var(--f-display);font-stretch:125%;font-weight:900;font-size:clamp(40px,13vw,72px);letter-spacing:.02em;transition:box-shadow .15s}
+.stroop.err{box-shadow:0 0 0 4px var(--bad) inset}
+.st-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.st-btns button{min-height:58px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:15px}
+.st-btns i{width:22px;height:22px;border-radius:50%}
+
+.breath{flex:1;min-height:300px;display:grid;place-items:center;position:relative}
+.breath .ring{width:min(72vw,300px);aspect-ratio:1;max-width:100%;border-radius:50%;border:1.5px dashed var(--line);display:grid;place-items:center}
+.breath .disc{width:100%;aspect-ratio:1;border-radius:50%;background:var(--accent-soft);border:2px solid var(--accent);transform:scale(.45)}
+.breath .lbl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;pointer-events:none}
+
+.res{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 0;text-align:center}
+.res .v{font-family:var(--f-mono);font-size:64px;font-weight:600;line-height:1;letter-spacing:-.03em}
+.res .v small{font-size:22px;color:var(--muted);letter-spacing:0}
+.delta.good{color:var(--good)} .delta.bad{color:var(--bad)} .delta.mute{color:var(--muted)}
+
+/* Grafici */
+.spark{display:block;overflow:visible}
+.sp-area{fill:var(--accent);opacity:.13}
+.sp-line{fill:none;stroke:var(--accent);stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+.sp-dot{fill:var(--accent)}
+.sp-base{stroke:var(--line);stroke-width:1}
+.chart{width:100%;height:auto;display:block}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .bar{fill:var(--accent)}
+.chart .bar.cur{fill:var(--signal)}
+.chart .goal{stroke:var(--ink);stroke-width:1.25;stroke-dasharray:4 4}
+.chart text{fill:var(--muted);font-family:var(--f-mono);font-size:10px}
+.chart text.v{fill:var(--ink);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .v{font-family:var(--f-mono);font-size:26px;font-weight:600;line-height:1.1}
+.stat .l{font-size:12.5px;color:var(--muted)}
+@media (min-width:520px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Pausa attiva */
+.card.due{border-color:var(--signal);box-shadow:0 0 0 1px var(--signal) inset;background:var(--signal-soft)}
+.card.due .eyebrow{color:var(--signal)}
+.st-big{font-family:var(--f-mono);font-weight:600;font-size:clamp(56px,19vw,92px);line-height:1;letter-spacing:-.03em;text-align:center;font-variant-numeric:tabular-nums}
+.st-mini{font-family:var(--f-mono);font-weight:600;font-size:24px;font-variant-numeric:tabular-nums}
+.chips.wrap button{flex:1 1 auto}
+.ev{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.ev:first-child{border-top:0;padding-top:0}
+.ev .t{font-weight:650}
+.ev .d{grid-column:1 / -1;font-size:13.5px;color:var(--muted)}
+.tm[data-t="mob"]{background:var(--good-soft);border-color:var(--good)}
+.tm[data-t="mob"] .phase{color:var(--good)}
+.tm .mob-z{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:center}
+.tm .mob-n{font-family:var(--f-display);font-stretch:112%;font-weight:850;font-size:clamp(24px,7.5vw,34px);line-height:1.1;letter-spacing:-.01em;text-align:center;text-wrap:balance;margin:0}
+.tm .mob-c{font-size:15px;text-align:center;max-width:44ch;margin:0 auto}
+.tm .mob-t{font-family:var(--f-mono);font-weight:600;font-size:clamp(60px,20vw,112px);line-height:1;text-align:center;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tm .mob-lato{align-self:center;min-height:22px}
+
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="brand"><b>OMNI</b><small>Protocollo</small></div>
+    <button class="stato" id="stato" data-s="carico" type="button"><i></i><span>Collegamento…</span></button>
+  </header>
+  <main id="view" aria-live="polite"></main>
+</div>
+<div class="restbar" id="recupero" hidden>
+  <div class="in">
+    <div><div class="r-l">Recupero</div><div class="r-t">0:00</div></div>
+    <button type="button" id="rec-piu">+15 s</button>
+    <button type="button" id="rec-stop">Fine</button>
+    <div class="r-fill"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<nav class="tabs" aria-label="Sezioni">
+  <div class="in">
+    <button type="button" id="tab-oggi" data-v="oggi"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Oggi</span></button>
+    <button type="button" id="tab-allena" data-v="allena"><svg viewBox="0 0 24 24"><path d="M3 5h18M7 5v4M17 5v4"/><circle cx="12" cy="10" r="2"/><path d="M8 9l4 4 4-4M12 13v4l-3 4M12 17l3 4"/></svg><span>Allenamento</span></button>
+    <button type="button" id="tab-pause" data-v="pause"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="M6.5 3.5L12 9l5.5-5.5M12 9v5.5M12 14.5L8.5 21M12 14.5l3.5 6.5"/></svg><span>Pause</span><i class="ind" hidden></i></button>
+    <button type="button" id="tab-lab" data-v="lab"><svg viewBox="0 0 24 24"><path d="M9.5 3h5M10.5 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4A1.5 1.5 0 0 0 19 19l-5.5-10V3"/><path d="M7.5 15h9"/></svg><span>Laboratorio</span></button>
+    <button type="button" id="tab-prog" data-v="prog"><svg viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="M5 16l4.5-5 3.5 3 6-7"/><path d="M15 7h4v4"/></svg><span>Progressi</span></button>
+  </div>
+</nav>
+<div class="ov" id="overlay" hidden></div>
+
+<script>
+'use strict';
+
+/* ---------- Utilità ---------- */
+const $ = s => document.querySelector(s);
+const clone = o => JSON.parse(JSON.stringify(o));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mediana = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const z2 = n => String(n).padStart(2, '0');
+const isoGiorno = (d = new Date()) => d.getFullYear() + '-' + z2(d.getMonth() + 1) + '-' + z2(d.getDate());
+const daIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const lunedi = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+const num = (v, dec = 0) => Number(v).toLocaleString('it-IT', { maximumFractionDigits: dec });
+const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + z2(s % 60); };
+const ora = ts => new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+const dataLunga = d => d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+const dataBreve = d => d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(Infinity)) {
+    if (c == null || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+function svg(str) { const t = document.createElement('template'); t.innerHTML = str.trim(); return t.content.firstChild; }
+const ICO_OK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+/* ---------- Programma ---------- */
+const SCALE = {
+  spinta: { breve: 'Spinta', nome: 'Spinta orizzontale', tipo: 'rip', range: [5, 10], livelli: [
+    { n: 'Piegamenti con mani rialzate', c: 'Mani su una sedia o un tavolo, corpo in linea dalla testa ai talloni.' },
+    { n: 'Piegamenti', c: 'Gomiti a 45° dal busto, petto a un pugno da terra.' },
+    { n: 'Piegamenti a diamante', c: 'Mani vicine sotto lo sterno, gomiti stretti.' },
+    { n: 'Piegamenti con piedi rialzati', c: 'Piedi su una sedia, corpo rigido, niente anche che cedono.' },
+    { n: 'Piegamenti arciere', c: 'Un braccio lavora, l\'altro resta teso di lato. Ripetizioni per lato.' },
+    { n: 'Pseudo planche push-up', c: 'Mani all\'altezza dei fianchi, spalle oltre le mani.' },
+    { n: 'Piegamenti a un braccio, mano rialzata', c: 'Mano su un rialzo, piedi larghi. Ripetizioni per lato.' },
+    { n: 'Piegamenti a un braccio', c: 'Piedi larghi, anche ferme. Ripetizioni per lato.' } ] },
+  verticale: { breve: 'Verticale', nome: 'Spinta verticale', tipo: 'rip', range: [5, 10], livelli: [
+    { n: 'Pike push-up', c: 'Anche alte, la testa scende davanti alle mani.' },
+    { n: 'Pike push-up con piedi rialzati', c: 'Piedi su una sedia, busto quasi verticale.' },
+    { n: 'Verticale al muro, discese parziali', c: 'Pancia verso il muro, scendi a metà e risali.' },
+    { n: 'Piegamenti in verticale al muro', c: 'Testa che sfiora il pavimento con controllo, spinta completa.' },
+    { n: 'Piegamenti in verticale con deficit', c: 'Mani su due rialzi, la testa scende sotto il livello delle mani.' } ] },
+  trazioni: { breve: 'Trazioni', nome: 'Trazioni', tipo: 'rip', range: [4, 10], livelli: [
+    { n: 'Trazioni negative', c: 'Sali con un salto e scendi in 5 secondi.' },
+    { n: 'Trazioni presa supina', c: 'Palmi verso di te, mento sopra la sbarra, braccia tese in basso.' },
+    { n: 'Trazioni presa prona', c: 'Palmi in avanti, parti da braccia completamente tese.' },
+    { n: 'Trazioni al petto', c: 'Porta lo sterno a toccare la sbarra.' },
+    { n: 'Trazioni arciere', c: 'Un braccio tira, l\'altro si allunga sulla sbarra. Ripetizioni per lato.' },
+    { n: 'Trazioni typewriter', c: 'In alto scorri da una mano all\'altra senza scendere.' },
+    { n: 'Negative a un braccio', c: 'Parti in alto e scendi con un braccio in 5 secondi.' },
+    { n: 'Trazione a un braccio', c: 'L\'altra mano non tocca nulla.' } ] },
+  gambe: { breve: 'Gambe', nome: 'Gambe', tipo: 'rip', range: [6, 12], livelli: [
+    { n: 'Squat a corpo libero', c: 'Anche sotto le ginocchia, talloni a terra, petto alto.' },
+    { n: 'Affondi bulgari', c: 'Piede dietro su una sedia. Ripetizioni per gamba.' },
+    { n: 'Pistol squat su sedia', c: 'Su una gamba, scendi a sederti piano e risali. Per gamba.' },
+    { n: 'Shrimp squat', c: 'Afferra il piede dietro, il ginocchio sfiora il pavimento. Per gamba.' },
+    { n: 'Pistol squat', c: 'Gamba libera tesa avanti, scendi fino in fondo. Per gamba.' },
+    { n: 'Pistol squat con pausa', c: '3 secondi fermo in basso, poi risali. Per gamba.' } ] },
+  posteriore: { breve: 'Posteriore', nome: 'Catena posteriore', tipo: 'rip', range: [6, 12], livelli: [
+    { n: 'Good morning a corpo libero', c: 'Mani dietro la testa, ginocchia morbide: anche indietro a schiena piatta fino a sentire i femorali, poi risali stringendo i glutei.' },
+    { n: 'Stacco a una gamba con appoggio', c: 'Due dita al muro per l\'equilibrio. Schiena piatta, la gamba dietro sale insieme al busto. Per gamba.' },
+    { n: 'Stacco a una gamba', c: 'Senza appoggio, lento, bacino dritto. Tocca terra con le dita e risali. Per gamba.' },
+    { n: 'Nordic curl negativo', c: 'Piedi bloccati sotto un mobile pesante. Scendi lento, mani pronte.' },
+    { n: 'Nordic curl', c: 'Scendi e risali senza spingere con le mani.' } ] },
+  core: { breve: 'Core', nome: 'Core alla sbarra', tipo: 'rip', range: [6, 12], livelli: [
+    { n: 'Ginocchia al petto', c: 'Appeso alla sbarra, niente slancio, il bacino si arrotola.' },
+    { n: 'Gambe tese a 90°', c: 'Gambe unite e tese fino all\'orizzontale.' },
+    { n: 'Piedi alla sbarra', c: 'Tocca la sbarra con i piedi e scendi controllato.' },
+    { n: 'Tergicristallo', c: 'Gambe in alto, ruotale da un lato all\'altro. Ogni lato vale 1.' } ] },
+  presa: { breve: 'Appeso', nome: 'Appeso alla sbarra', tipo: 'sec', range: [30, 60], livelli: [
+    { n: 'Appeso a due braccia', c: 'Spalle attive, non lasciarti pendere sulle articolazioni.' },
+    { n: 'Appeso alternando le mani', c: 'Sposta il peso da una mano all\'altra ogni 5 secondi.' },
+    { n: 'Appeso a un braccio, assistito', c: 'L\'altra mano aiuta solo con due dita. Tempo per braccio.' },
+    { n: 'Appeso a un braccio', c: 'Tempo per braccio.' } ] },
+};
+const FISSI = {
+  handgrip: { nome: 'Hand grip', tipo: 'rip', range: [8, 15], c: 'Chiusura completa e 2 secondi di stretta. Fai le due mani, segna la più debole.' },
+};
+const LIVELLI_BASE = { spinta: 1, verticale: 0, trazioni: 2, gambe: 1, posteriore: 1, core: 1, presa: 0 };
+
+const RISC = [
+  'Rotazioni di collo, spalle, anche, ginocchia e caviglie · 2 min',
+  'Jumping jack · 1 min',
+  'Squat profondo con pausa, braccia avanti · 1 min',
+  'Scapular pull alla sbarra · 10',
+  'Affondo con rotazione del busto · 6 per lato',
+  'Piegamenti lenti a un livello facile · 8',
+];
+const DEFAT = [
+  'Flessori dell\'anca in affondo, gluteo stretto · 45 s per lato',
+  'Affondo con rotazione e apertura · 30 s per lato',
+  'Squat profondo attivo, peso da un piede all\'altro · 45 s',
+  'Appeso passivo alla sbarra · 30 s',
+  'Respirazione lenta in piedi, 5 s dentro e 5 s fuori · 1 min',
+];
+
+function fasiTabata() {
+  const f = [];
+  for (let g = 0; g < 2; g++) {
+    const lab = g ? 'Ginocchia alte' : 'Mountain climber';
+    for (let i = 0; i < 8; i++) { f.push({ lab, sec: 20, tipo: 'lavoro' }); f.push({ lab: 'Pausa', sec: 10, tipo: 'pausa' }); }
+    if (g === 0) { f.pop(); f.push({ lab: 'Pausa lunga', sec: 60, tipo: 'pausa' }); }
+  }
+  f.pop();
+  return f;
+}
+const TIMER = {
+  emom: { nome: 'EMOM 10 minuti', descr: 'All\'inizio di ogni minuto fai le ripetizioni indicate, poi recuperi fino al minuto successivo. Minuti dispari 8 burpee, minuti pari 12 squat jump.',
+    fasi: Array.from({ length: 10 }, (_, i) => ({ lab: i % 2 ? '12 squat jump' : '8 burpee', sec: 60, tipo: 'lavoro' })) },
+  tabata: { nome: 'Tabata, 2 giri', descr: '20 secondi al massimo e 10 di pausa, per 8 volte. Poi 1 minuto di pausa e secondo giro. Giro 1 mountain climber, giro 2 ginocchia alte sul posto.',
+    fasi: fasiTabata() },
+  quattro: { nome: 'Intervalli 4×4', descr: '4 minuti forti (corsa, scatti in salita oppure burpee e ginocchia alte in alternanza) e 3 minuti di recupero camminando. Durante il lavoro riesci a dire solo poche parole.',
+    fasi: [0, 1, 2, 3].flatMap(i => i < 3 ? [{ lab: 'Lavoro forte', sec: 240, tipo: 'lavoro' }, { lab: 'Recupero attivo', sec: 180, tipo: 'pausa' }] : [{ lab: 'Lavoro forte', sec: 240, tipo: 'lavoro' }]) },
+  tre: { nome: 'Intervalli 3×4', descr: '4 minuti forti a corpo libero (burpee e ginocchia alte in alternanza, oppure scatti in salita) e 3 minuti di recupero camminando, per 3 volte. Durante il lavoro riesci a dire solo poche parole.',
+    fasi: [0, 1, 2].flatMap(i => i < 2 ? [{ lab: 'Lavoro forte', sec: 240, tipo: 'lavoro' }, { lab: 'Recupero attivo', sec: 180, tipo: 'pausa' }] : [{ lab: 'Lavoro forte', sec: 240, tipo: 'lavoro' }]) },
+};
+
+// Un solo allenamento, sempre uguale, 2 volte a settimana: ogni volta allena tutto il corpo
+// (spinta orizzontale e verticale, trazioni, gambe, catena posteriore, core, presa, potenza e fiato).
+// Solo corpo libero e sbarra, movimenti naturali a escursione completa: forza e mobilità insieme.
+const SESSIONI = {
+  U: { nome: 'Allenamento completo', tema: 'Tutto il corpo, corpo libero e sbarra',
+    potenza: [
+      { n: 'Salto in lungo da fermo', s: 5, r: '1 salto', c: 'Piedi uniti, slancio con le braccia, atterraggio morbido. 30 s tra i salti.' },
+      { n: 'Piegamenti esplosivi', s: 3, r: '5', c: 'Spingi così forte che le mani si staccano da terra.' } ],
+    forza: ['spinta', 'trazioni', 'gambe', 'verticale', 'posteriore', 'core'], presa: ['presa', 'handgrip'], timer: 'emom' },
+};
+// Sessioni dei programmi precedenti: servono solo a mostrare lo storico.
+const SESSIONI_STORICHE = { A: { nome: 'Sessione A' }, B: { nome: 'Sessione B' }, C: { nome: 'Sessione C' } };
+const nomeSessione = k => (SESSIONI[k] || SESSIONI_STORICHE[k] || { nome: 'Sessione ' + k }).nome;
+const ORDINE = ['U'];
+const CODICI = ['1A', '1B', '2A', '2B', '3A', '3B'];
+
+const LAB = {
+  reazione: { nome: 'Reazione semplice', dominio: 'Velocità e reazione', unita: 'ms', meglio: 'basso', durata: '1 min',
+    descr: 'Tocca lo schermo appena diventa blu. 8 prove.',
+    ricerca: 'Il tempo di reazione migliora con la pratica e peggiora quando dormi poco: è anche un buon indicatore della giornata.' },
+  scelta: { nome: 'Reazione a scelta', dominio: 'Velocità e reazione', unita: 'ms', meglio: 'basso', durata: '1 min',
+    descr: 'Tocca il lato in cui compare il cerchio. 16 prove.',
+    ricerca: 'Misura velocità e precisione nelle decisioni rapide, come negli sport di situazione.' },
+  cifre: { nome: 'Memoria di cifre', dominio: 'Memoria', unita: 'cifre', meglio: 'alto', durata: '2-3 min',
+    descr: 'Guarda la sequenza e ripetila nello stesso ordine.',
+    ricerca: 'Misura la memoria a breve termine. Raggruppare le cifre a blocchi di 3-4 la fa crescere.' },
+  cifreInd: { nome: 'Cifre al contrario', dominio: 'Memoria', unita: 'cifre', meglio: 'alto', durata: '2-3 min',
+    descr: 'Guarda la sequenza e ripetila dall\'ultima alla prima.',
+    ricerca: 'Misura la memoria di lavoro. Migliora con la pratica, ma il trasferimento ad altri compiti è limitato.' },
+  stroop: { nome: 'Stroop', dominio: 'Attenzione', unita: 'ms', meglio: 'basso', durata: '2 min',
+    descr: 'Tocca il colore dell\'inchiostro, non quello scritto. 32 prove.',
+    ricerca: 'Misura il controllo dell\'attenzione: ignorare ciò che distrae. La meditazione ha prove moderate di miglioramento.' },
+  respiro: { nome: 'Respirazione lenta', dominio: 'Recupero', unita: 'min', meglio: 'alto', durata: '3-10 min',
+    descr: 'Segui il cerchio: 5 secondi dentro, 5 fuori.',
+    ricerca: 'Respirare a circa 6 atti al minuto aumenta la variabilità cardiaca e abbassa lo stato di allerta.' },
+};
+const DOMINI_LAB = ['Velocità e reazione', 'Memoria', 'Attenzione', 'Recupero'];
+const COPPIE_LAB = [['reazione', 'cifre'], ['scelta', 'stroop'], ['cifreInd', 'reazione'], ['stroop', 'cifre'], ['scelta', 'cifreInd']];
+
+const TEST_FISICI = {
+  piegamenti_max: { nome: 'Piegamenti massimi', unita: 'rip', meglio: 'alto', come: 'Una serie unica, petto a un pugno da terra. Ti fermi quando perdi la forma.' },
+  trazioni_max: { nome: 'Trazioni massime', unita: 'rip', meglio: 'alto', come: 'Presa prona, da braccia tese a mento sopra la sbarra.' },
+  appeso_max: { nome: 'Appeso alla sbarra', unita: 's', meglio: 'alto', come: 'Due mani, fino a quando non molli.' },
+  handgrip_max: { nome: 'Hand grip, chiusure consecutive', unita: 'rip', meglio: 'alto', come: 'Mano dominante, chiusura completa ogni volta.' },
+  salto_lungo: { nome: 'Salto in lungo da fermo', unita: 'cm', meglio: 'alto', come: 'Piedi uniti, misura fino al tallone più arretrato. Il migliore di 3.' },
+  burpee_3min: { nome: 'Burpee in 3 minuti', unita: 'rip', meglio: 'alto', come: 'Petto a terra, poi salto con le mani sopra la testa.' },
+  equilibrio: { nome: 'Equilibrio a occhi chiusi', unita: 's', meglio: 'alto', come: 'Su un piede, mani sui fianchi, fino a quando appoggi o apri gli occhi. Il migliore di 3.' },
+  sit_to_rise: { nome: 'Sit-to-rise', unita: '/10', meglio: 'alto', come: 'Siediti a terra e rialzati senza aiuti. Parti da 10: togli 1 punto per ogni appoggio di mano, ginocchio o avambraccio, mezzo punto se perdi l\'equilibrio.' },
+  fc_riposo: { nome: 'Battiti a riposo', unita: 'bpm', meglio: 'basso', come: 'Appena sveglio, sdraiato, conta i battiti al polso per 60 secondi.' },
+};
+
+/* ---------- Pausa attiva: esercizi di mobilità tra un blocco di studio e l'altro ---------- */
+const ZONE = { attiva: 'Attivazione', collo: 'Collo', spalle: 'Spalle e dorso', schiena: 'Schiena', anche: 'Anche', polsi: 'Polsi e avambracci', gambe: 'Caviglie e gambe', chiusura: 'Chiusura' };
+// s: secondi totali (con lati: true metà per lato). Tutti in piedi, in ginocchio, seduti o a quattro zampe: niente esercizi sdraiati.
+// Quasi tutti attivi: l'articolazione si muove con la forza dei muscoli, non solo con l'allungamento.
+const MOBILITA = [
+  { k: 'marcia', z: 'attiva', n: 'Marcia a ginocchia alte', s: 60, c: 'Ginocchia all\'altezza delle anche, braccia che oscillano ampie, busto alto.' },
+  { k: 'jack', z: 'attiva', n: 'Jumping jack', s: 45, c: 'Ritmo sostenuto, atterraggio morbido sulle punte.' },
+  { k: 'squat_aria', z: 'attiva', n: 'Squat a corpo libero', s: 45, c: '2 secondi in discesa, 1 in salita. Talloni a terra, ginocchia in linea con le punte.' },
+  { k: 'polpacci', z: 'attiva', n: 'Sollevamenti sui polpacci', s: 45, c: 'Sali sulle punte in 1 secondo, tieni 1 secondo in alto e scendi in 2.' },
+  { k: 'camminata', z: 'attiva', n: 'Camminata veloce', s: 60, c: 'Giro della casa a passo svelto. Se hai le scale, salile e scendile.' },
+
+  { k: 'mento', z: 'collo', n: 'Mento indietro', s: 30, c: 'In piedi alto, porta il mento indietro come per fare il doppio mento. 2 secondi e rilascia. Rinforza i muscoli profondi del collo.' },
+  { k: 'collo_iso', z: 'collo', n: 'Isometria del collo', s: 40, c: 'Mano sulla fronte: spingi la testa contro la mano 5 secondi senza muoverla. Poi mano dietro la nuca, poi sui due lati.' },
+  { k: 'collo_rot', z: 'collo', n: 'Cerchi lenti con la testa', s: 40, c: 'Disegna con il naso il cerchio più ampio che riesci, lento e controllato. A metà tempo inverti il verso.' },
+  { k: 'collo_lat', z: 'collo', n: 'Orecchio verso la spalla', s: 60, lati: true, c: 'Inclina la testa di lato e spingi la spalla opposta verso il basso. Respira lento, senza forzare.' },
+  { k: 'elevatore', z: 'collo', n: 'Naso verso l\'ascella', s: 60, lati: true, c: 'Ruota la testa di 45° e abbassa il naso verso l\'ascella. La mano sulla nuca accompagna, non tira.' },
+
+  { k: 'appeso', z: 'spalle', n: 'Appeso alla sbarra', s: 40, c: 'Prima 15 secondi rilassato: lascia allungare spalle e schiena. Poi tirati giù con le scapole senza piegare i gomiti, 5-6 volte.' },
+  { k: 'ytw', z: 'spalle', n: 'Y, T e W a busto inclinato', s: 45, c: 'Busto in avanti a 45°, schiena piatta. Braccia a Y, poi a T, poi a W: in ogni posizione stringi le scapole 2 secondi.' },
+  { k: 'scap_push', z: 'spalle', n: 'Piegamenti scapolari', s: 40, c: 'In plank a braccia tese: avvicina e allontana le scapole senza piegare i gomiti. Spingi bene il pavimento in fondo.' },
+  { k: 'cerchi_braccio', z: 'spalle', n: 'Cerchi lenti con il braccio teso', s: 60, lati: true, c: 'Pugno chiuso e braccio contratto: disegna il cerchio più grande che puoi, lento. Il busto resta fermo.' },
+  { k: 'angeli', z: 'spalle', n: 'Angeli al muro', s: 45, c: 'Schiena e testa al muro, braccia a W. Scivola su e giù tenendo gomiti e polsi vicino al muro.' },
+  { k: 'rot_quattro', z: 'spalle', n: 'Rotazione del dorso a quattro zampe', s: 60, lati: true, c: 'Una mano dietro la testa: porta il gomito verso il braccio a terra, poi aprilo verso il soffitto seguendolo con lo sguardo.' },
+  { k: 'ago', z: 'spalle', n: 'Infila l\'ago', s: 60, lati: true, c: 'A quattro zampe, passa un braccio sotto il corpo fino ad appoggiare la spalla a terra. Poi riaprilo verso l\'alto.' },
+  { k: 'petto_porta', z: 'spalle', n: 'Petto allo stipite', s: 60, lati: true, c: 'Avambraccio sullo stipite di una porta, gomito all\'altezza della spalla. Ruota il busto dalla parte opposta.' },
+  { k: 'cerchi_spalle', z: 'spalle', n: 'Cerchi con le spalle', s: 30, c: 'Spalle su verso le orecchie, poi indietro e giù, ampie. A metà tempo inverti il verso.' },
+
+  { k: 'bird_dog', z: 'schiena', n: 'Bird dog', s: 60, lati: true, c: 'A quattro zampe, allunga braccio e gamba opposti fino a formare una linea. 2 secondi fermo, torna senza appoggiare. Schiena immobile.' },
+  { k: 'good_morning', z: 'schiena', n: 'Good morning a corpo libero', s: 40, c: 'Mani dietro la testa, ginocchia morbide: porta le anche indietro a schiena piatta finché senti i femorali, poi risali stringendo i glutei.' },
+  { k: 'srotola', z: 'schiena', n: 'Srotolamento in piedi', s: 40, c: 'Mento al petto, scendi lento verso i piedi una vertebra alla volta, gambe tese ma non bloccate. Risali allo stesso modo.' },
+  { k: 'gatto', z: 'schiena', n: 'Gatto e mucca', s: 45, c: 'A quattro zampe: arrotonda la schiena espirando, inarcala inspirando. Una vertebra alla volta.' },
+  { k: 'orso', z: 'schiena', n: 'Tenuta dell\'orso', s: 40, c: 'A quattro zampe, solleva le ginocchia di 3 cm da terra e tieni. Schiena piatta, respira.' },
+  { k: 'banana', z: 'schiena', n: 'Allungamento laterale', s: 60, lati: true, c: 'In piedi, braccio sopra la testa, inclinati di lato. Il fianco opposto spinge in fuori.' },
+  { k: 'estensione', z: 'schiena', n: 'Estensione in piedi', s: 30, c: 'Mani sui fianchi, spingi il bacino avanti e inarca piano all\'indietro. Movimenti lenti, non restare in fondo.' },
+
+  { k: 'affondo_apertura', z: 'anche', n: 'Affondo con rotazione e apertura', s: 60, lati: true, c: 'Affondo lungo, mano opposta a terra accanto al piede davanti. L\'altro braccio sale verso il soffitto, lo sguardo lo segue.' },
+  { k: 'cosacco', z: 'anche', n: 'Squat cosacco', s: 60, c: 'Gambe molto larghe: scendi su una gamba tenendo l\'altra tesa con la punta in alto, poi passa dall\'altra parte. Talloni a terra.' },
+  { k: 'stacco_1g', z: 'anche', n: 'Stacco a una gamba', s: 60, lati: true, c: 'Su una gamba, porta il busto avanti e la gamba libera dietro fino a formare una T, poi risali. Lento, bacino dritto.' },
+  { k: 'cerchi_anca', z: 'anche', n: 'Cerchi con il ginocchio', s: 40, lati: true, c: 'In piedi su una gamba: disegna con il ginocchio cerchi grandi e lenti, nei due versi. Il busto resta fermo.' },
+  { k: 'figura4', z: 'anche', n: 'Figura 4 in piedi', s: 60, lati: true, c: 'Su una gamba, caviglia sul ginocchio opposto: siediti indietro come su una sedia invisibile. Petto alto.' },
+  { k: 'novanta', z: 'anche', n: '90/90 con cambi', s: 60, c: 'Seduto a terra con le gambe a 90/90: ruota le ginocchia da un lato all\'altro senza usare le mani, busto alto.' },
+  { k: 'affondo_terra', z: 'anche', n: 'Flessori dell\'anca in affondo', s: 60, lati: true, c: 'Ginocchio dietro a terra, stringi il gluteo e porta il bacino avanti. Alza il braccio dello stesso lato per allungare di più.' },
+  { k: 'squat_tenuto', z: 'anche', n: 'Squat profondo attivo', s: 45, c: 'Scendi in squat completo, talloni a terra. Spingi le ginocchia in fuori con i gomiti e sposta il peso da un piede all\'altro.' },
+
+  { k: 'polsi_terra', z: 'polsi', n: 'Dondolii sui polsi', s: 45, c: 'A quattro zampe: prima dita in avanti, poi verso le ginocchia. Sposta piano il peso avanti e indietro. Prepara i polsi a piegamenti e verticale.' },
+  { k: 'avambraccio_rot', z: 'polsi', n: 'Rotazioni dell\'avambraccio', s: 30, c: 'Gomiti a 90° vicino ai fianchi, pugni chiusi: gira i palmi in su e in giù, lento e fino in fondo.' },
+  { k: 'cerchi_polsi', z: 'polsi', n: 'Cerchi con i polsi e mani aperte', s: 30, c: 'Dieci cerchi per verso, poi apri le dita più che puoi e chiudi a pugno forte, più volte.' },
+  { k: 'preghiera', z: 'polsi', n: 'Preghiera e preghiera inversa', s: 40, c: 'Palmi uniti davanti al petto, abbassa le mani tenendoli a contatto. A metà tempo, dorsi uniti con le dita in giù.' },
+  { k: 'polso_flex', z: 'polsi', n: 'Palmo in fuori', s: 40, lati: true, c: 'Braccio teso, palmo in avanti e dita verso il basso. Con l\'altra mano porta piano le dita verso di te.' },
+  { k: 'polso_ext', z: 'polsi', n: 'Pugno in giù', s: 40, lati: true, c: 'Braccio teso, mano chiusa a pugno rivolta in basso. Con l\'altra mano accompagna il pugno verso di te.' },
+
+  { k: 'tibiale', z: 'gambe', n: 'Sollevamenti delle punte', s: 40, c: 'Schiena al muro, talloni a 30 cm: solleva le punte dei piedi più che puoi e scendi lento. Rinforza la tibia e protegge le caviglie.' },
+  { k: 'ginocchio_muro', z: 'gambe', n: 'Ginocchio al muro', s: 60, lati: true, c: 'Piede a un palmo dal muro, porta il ginocchio a toccarlo senza alzare il tallone. Avanti e indietro, lento.' },
+  { k: 'equilibrio', z: 'gambe', n: 'Equilibrio su un piede', s: 60, lati: true, c: 'Ginocchio morbido, sguardo fisso. Se è facile chiudi gli occhi: è anche uno dei tuoi test fisici.' },
+  { k: 'polpaccio_muro', z: 'gambe', n: 'Polpaccio al muro', s: 60, lati: true, c: 'Mani al muro, gamba dietro tesa con il tallone a terra. Negli ultimi secondi piega appena il ginocchio.' },
+  { k: 'caviglie', z: 'gambe', n: 'Cerchi con le caviglie', s: 30, lati: true, c: 'Su una gamba, piede sollevato: cerchi ampi e lenti nei due versi.' },
+
+  { k: 'lontano', z: 'chiusura', n: 'Guarda lontano', s: 30, c: 'Fissa un punto ad almeno 6 metri, fuori dalla finestra se puoi. Gli occhi si rilassano dopo lo schermo.' },
+  { k: 'respiro_pausa', z: 'chiusura', n: 'Respiro lento', s: 60, c: 'In piedi, 5 secondi dentro dal naso, 5 fuori. Spalle giù, mandibola morbida.' },
+];
+const ZONE_TUTTO = ['anche', 'spalle', 'collo', 'schiena', 'polsi', 'gambe'];
+const FOCUS = {
+  tutto: { l: 'Tutto il corpo', z: ZONE_TUTTO },
+  collo: { l: 'Collo e spalle', z: ['collo', 'spalle'] },
+  schiena: { l: 'Schiena', z: ['schiena', 'spalle'] },
+  anche: { l: 'Anche e gambe', z: ['anche', 'gambe'] },
+  polsi: { l: 'Polsi e avambracci', z: ['polsi', 'spalle'] },
+};
+const CICLI = { 25: 5, 50: 10 }; // minuti di studio → minuti di pausa
+const PREP_PAUSA = 5;
+
+// Con "Tutto il corpo" le zone ruotano da una pausa all'altra; con un focus due esercizi su tre sono sulle zone scelte.
+function sequenzaZone(focus, rot) {
+  if (!FOCUS[focus] || focus === 'tutto') { const o = (rot * 2) % ZONE_TUTTO.length; return [...ZONE_TUTTO.slice(o), ...ZONE_TUTTO.slice(0, o)]; }
+  const f = FOCUS[focus].z, altre = ZONE_TUTTO.filter(z => !f.includes(z));
+  const seq = []; let a = rot, b = 0;
+  for (let i = 0; i < 12; i++) seq.push(i % 3 === 2 ? altre[a++ % altre.length] : f[b++ % f.length]);
+  return seq;
+}
+function componiPausa(durata, focus, rot) {
+  const T = durata * 60;
+  const ruota = (arr, o) => arr.length ? [...arr.slice(o % arr.length), ...arr.slice(0, o % arr.length)] : arr;
+  const pool = z => ruota(MOBILITA.filter(e => e.z === z), rot * 3 + z.length);
+  const att = pool('attiva')[0];
+  const primo = durata >= 10 ? { ...att, s: Math.round(att.s * 1.5 / 15) * 15 } : att;
+  const fine = (durata >= 10 ? ['lontano', 'respiro_pausa'] : ['lontano']).map(k => MOBILITA.find(e => e.k === k));
+  const es = [primo], usati = new Set([primo.k]), pools = {};
+  let tot = [primo, ...fine].reduce((a, e) => a + e.s + PREP_PAUSA, 0);
+  const seq = sequenzaZone(focus, rot);
+  for (let i = 0; tot < T - 20 && i < 40; i++) {
+    const z = seq[i % seq.length], p = pools[z] || (pools[z] = pool(z));
+    const e = p.find(x => !usati.has(x.k)) || p[i % p.length];
+    if (!e) continue;
+    usati.add(e.k); es.push(e); tot += e.s + PREP_PAUSA;
+  }
+  return { durata, focus, esercizi: [...es, ...fine], sec: tot };
+}
+
+/* ---------- Stato ---------- */
+const PAUSA_BASE = { ciclo: 50, focus: 'tutto' };
+const PROFILO_BASE = { livelli: { ...LIVELLI_BASE }, prossima: 'U', settimana: 2, programma: 3, pausa: { ...PAUSA_BASE } };
+// studio: timer di studio in corso su questo dispositivo { id, inizio, fine, min, pausa, avvisato }
+const S = { vista: 'oggi', modo: 'carico', db: null, dl: null, giorni: {}, profilo: clone(PROFILO_BASE), sessione: null, riepilogo: null, studio: null, ui: {} };
+// Ponte con l'app Android (presente solo quando la pagina gira dentro l'APK)
+const APP = window.OmniAndroid || null;
+// App web installabile (GitHub Pages): la pagina pubblicata ha il manifest, quella su claude.ai no.
+const PWA = !APP && !!document.querySelector('link[rel="manifest"]');
+const LS_DATI = 'omni-dati-v1', LS_BOZZA = 'omni-sessione-v1', LS_STUDIO = 'omni-studio-v1';
+// Profili dei programmi precedenti (A-B-C): si passa all'allenamento completo unico, 2 volte a settimana.
+function normalizzaProfilo(p) {
+  const vecchio = !p || (p.programma || 1) < 3;
+  p = { ...clone(PROFILO_BASE), ...(p || {}) };
+  p.livelli = { ...LIVELLI_BASE, ...(p.livelli || {}) };
+  if (vecchio) { p.programma = 3; p.settimana = 2; }
+  if (!SESSIONI[p.prossima]) p.prossima = 'U';
+  return p;
+}
+function lsGet(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } }
+function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+
+let risolviPronto; const pronto = new Promise(r => { risolviPronto = r; });
+const code = {};
+function accoda(chiave, fn) {
+  const tenta = async () => {
+    try { return await fn(); }
+    catch (e) {
+      if (e && e.code === 'unavailable') { await new Promise(r => setTimeout(r, 500 + Math.random() * 1000)); return fn(); }
+      throw e;
+    }
+  };
+  const p = (code[chiave] || Promise.resolve()).then(tenta);
+  code[chiave] = p.catch(() => {});
+  return p;
+}
+function erroreScrittura(e) {
+  const c = e && e.code;
+  toast(c === 'quota_exceeded' ? 'Spazio dati esaurito: esporta un backup e avvisami.' : 'Non salvato: controlla la connessione e riprova.');
+}
+async function scriviGiorno(data) {
+  await pronto;
+  if (S.modo === 'db') {
+    try {
+      await accoda('giorni/' + data, () => S.giorni[data]
+        ? S.db.doc('giorni/' + data).set(clone(S.giorni[data]))
+        : S.db.doc('giorni/' + data).delete());
+    } catch (e) { erroreScrittura(e); }
+  } else salvaLocale();
+}
+async function scriviProfilo() {
+  await pronto;
+  if (S.modo === 'db') {
+    try { await accoda('profilo/stato', () => S.db.doc('profilo/stato').set(clone(S.profilo))); }
+    catch (e) { erroreScrittura(e); }
+  } else salvaLocale();
+}
+function salvaLocale() {
+  if (APP) {
+    let ok = false;
+    try { ok = APP.salvaDati(JSON.stringify({ giorni: S.giorni, profilo: S.profilo })); } catch { ok = false; }
+    if (!ok) toast('Non salvato sul telefono. Riprova.');
+    return;
+  }
+  lsSet(LS_DATI, { giorni: S.giorni, profilo: S.profilo });
+}
+function salvaBozza() { lsSet(LS_BOZZA, S.sessione ? { ...S.sessione, salvata: Date.now() } : null); }
+
+function giorno(data) { const g = S.giorni[data] || (S.giorni[data] = { data }); g.sessioni = g.sessioni || {}; g.test = g.test || {}; return g; }
+function aggiungiTest(k, v, x) {
+  const d = isoGiorno(), id = uid();
+  giorno(d).test[id] = { k, v, x: x || {}, ts: Date.now() };
+  scriviGiorno(d);
+  return { d, id };
+}
+function rimuoviTest(d, id) {
+  const g = S.giorni[d];
+  if (g && g.test && g.test[id]) { delete g.test[id]; scriviGiorno(d); richiediRender(); }
+}
+function storico(k) {
+  const out = [];
+  for (const g of Object.values(S.giorni)) for (const t of Object.values(g.test || {})) if (t.k === k && t.v != null) out.push(t);
+  return out.sort((a, b) => a.ts - b.ts);
+}
+function tutteSessioni() {
+  const out = [];
+  for (const g of Object.values(S.giorni)) for (const [id, s] of Object.entries(g.sessioni || {})) out.push({ ...s, id, data: g.data });
+  return out.sort((a, b) => a.fine - b.fine);
+}
+function sessioniSettimana() { const da = isoGiorno(lunedi()); return tutteSessioni().filter(s => s.data >= da); }
+function migliore(arr, meglio) { if (!arr.length) return null; return arr.reduce((b, t) => (meglio === 'basso' ? t.v < b.v : t.v > b.v) ? t : b); }
+function ultimaVolta(k, liv) {
+  const ss = tutteSessioni();
+  for (let i = ss.length - 1; i >= 0; i--) {
+    const e = (ss[i].esercizi || []).find(x => x.k === k && x.liv === liv);
+    if (e && e.serie && e.serie.length) return e.serie;
+  }
+  return null;
+}
+function fmt(v, unita) {
+  if (v == null) return '–';
+  if (unita === 'ms') return num(Math.round(v)) + ' ms';
+  if (unita === '/10') return num(v, 1) + '/10';
+  if (unita === 'rip') return num(v);
+  if (unita === 'cifre' && v === 1) return '1 cifra';
+  return num(v, 1) + ' ' + unita;
+}
+
+/* ---------- Prontezza ---------- */
+function prontezza(c) {
+  if (!c) return null;
+  const dol = { nessuno: 1, lievi: .6, forti: .1 }[c.dolori] ?? .6;
+  const s = clamp((c.ore - 5) / 3, 0, 1) * .25 + (c.qualita - 1) / 4 * .2 + (c.energia - 1) / 4 * .25 + dol * .15 + (c.umore - 1) / 4 * .15;
+  return Math.round(s * 100);
+}
+function fascia(p) {
+  if (p == null) return null;
+  if (p >= 70) return { t: 'Pronto', cls: 'good', descr: 'Piano completo.' };
+  if (p >= 45) return { t: 'Normale', cls: 'warn', descr: 'Piano completo, ascolta il corpo.' };
+  return { t: 'Recupero', cls: 'bad', descr: 'Se ti alleni: 2 serie per esercizio e condizionamento dimezzato.' };
+}
+
+/* ---------- Suoni, vibrazione, schermo acceso ---------- */
+let actx = null;
+function audio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch { actx = null; } }
+  if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+  return actx;
+}
+function beep(f = 880, d = .12, v = .22) {
+  const a = audio(); if (!a) return;
+  try {
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(v, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + d);
+    o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + d + .03);
+  } catch {}
+}
+function vibra(p) {
+  if (APP) { try { APP.vibra(String(Array.isArray(p) ? p.join(',') : p)); } catch {} return; }
+  try { navigator.vibrate && navigator.vibrate(p); } catch {}
+}
+let wakeLock = null, vuoleAcceso = false;
+async function tieniAcceso(on) {
+  vuoleAcceso = on;
+  if (APP) { try { APP.schermoAcceso(!!on); } catch {} return; }
+  try {
+    if (on && !wakeLock && navigator.wakeLock && document.visibilityState === 'visible') {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch { wakeLock = null; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && vuoleAcceso) tieniAcceso(true); });
+
+/* ---------- Toast ---------- */
+function toast(msg, azione) {
+  const t = $('#toast');
+  t.replaceChildren(h('span', null, msg));
+  if (azione) t.append(h('button', { class: 't-act', type: 'button', onclick: () => { t.hidden = true; azione.fn(); } }, azione.l));
+  t.hidden = false;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => { t.hidden = true; }, azione ? 6500 : 3200);
+}
+
+/* ---------- Componenti ---------- */
+function chips(id, opzioni, valore, scegli) {
+  return h('div', { class: 'chips', role: 'group', id },
+    opzioni.map((o, i) => h('button', { type: 'button', id: id + '-' + i, 'aria-pressed': String(o.v === valore), onclick: () => scegli(o.v) }, o.l)));
+}
+function pips(l, n) { return h('span', { class: 'pips', 'aria-label': `Livello ${l + 1} di ${n}` }, Array.from({ length: n }, (_, i) => h('i', { class: i <= l ? 'on' : '' }))); }
+function spark(vals, w = 104, hh = 32) {
+  if (!vals.length) return null;
+  const min = Math.min(...vals), max = Math.max(...vals), span = max - min || 1;
+  const pts = vals.map((v, i) => [vals.length === 1 ? w - 3 : 3 + i * (w - 6) / (vals.length - 1), hh - 4 - (v - min) / span * (hh - 8)]);
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const last = pts[pts.length - 1];
+  const area = line + ` L${last[0].toFixed(1)} ${hh} L${pts[0][0].toFixed(1)} ${hh} Z`;
+  return svg(`<svg class="spark" viewBox="0 0 ${w} ${hh}" width="${w}" height="${hh}" aria-hidden="true"><line class="sp-base" x1="0" x2="${w}" y1="${hh - .5}" y2="${hh - .5}"/>${vals.length > 1 ? `<path class="sp-area" d="${area}"/><path class="sp-line" d="${line}"/>` : ''}<circle class="sp-dot" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3"/></svg>`);
+}
+function delta(prec, v, meglio, unita) {
+  if (prec == null || v == null) return null;
+  const d = v - prec;
+  if (Math.abs(d) < 1e-9) return h('span', { class: 'delta mute' }, 'uguale alla volta scorsa');
+  const buono = meglio === 'basso' ? d < 0 : d > 0;
+  const testo = (d > 0 ? '+' : '−') + fmt(Math.abs(d), unita).replace(/^−/, '') + ' rispetto alla volta scorsa';
+  return h('span', { class: 'delta ' + (buono ? 'good' : 'bad') }, testo);
+}
+
+/* ---------- Render ---------- */
+let renderInSospeso = false;
+function richiediRender() {
+  const a = document.activeElement;
+  if (a && a.tagName === 'INPUT' && $('#view').contains(a)) { renderInSospeso = true; return; }
+  render();
+}
+document.addEventListener('focusout', () => { if (renderInSospeso) setTimeout(() => { if (renderInSospeso) { renderInSospeso = false; richiediRender(); } }, 0); });
+
+const VISTE = { oggi: vOggi, allena: vAllena, pause: vPause, lab: vLab, prog: vProgressi };
+function render() {
+  renderInSospeso = false;
+  const att = document.activeElement && document.activeElement.id;
+  $('#view').replaceChildren(VISTE[S.vista]());
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.v === S.vista ? 'page' : 'false'));
+  const ind = $('#tab-pause .ind'), sst = statoStudio();
+  ind.hidden = !sst; ind.classList.toggle('due', sst === 'pausa');
+  const st = $('#stato');
+  st.dataset.s = S.modo;
+  st.querySelector('span').textContent = { carico: 'Collegamento…', db: 'Sincronizzato', locale: 'Solo su questo dispositivo', app: 'Salvato sul telefono' }[S.modo];
+  if (att) { const el = document.getElementById(att); if (el && el !== document.activeElement && !el.closest('#overlay')) el.focus({ preventScroll: true }); }
+}
+function vai(v) { S.vista = v; S.ui.registra = null; render(); window.scrollTo(0, 0); }
+
+/* ---------- Vista: Oggi ---------- */
+function vOggi() {
+  const g = S.giorni[isoGiorno()] || {};
+  return h('div', { class: 'stack' },
+    h('header', { class: 'vh' }, h('p', { class: 'eyebrow' }, dataLunga(new Date())), h('h1', null, 'Oggi')),
+    cardStudioOggi(),
+    S.sessione ? cardInCorso() : cardProssima(g),
+    cardTestFisici(),
+    cardLabOggi(g),
+    cardSettimana());
+}
+
+function ultimoCheckin() {
+  const ds = Object.keys(S.giorni).filter(d => S.giorni[d].checkin).sort();
+  return ds.length ? S.giorni[ds[ds.length - 1]].checkin : null;
+}
+function cardCheckin(ck) {
+  if (ck && !S.ui.ckEdit) {
+    const f = fascia(ck.prontezza);
+    const dol = { nessuno: 'nessun dolore', lievi: 'dolori lievi', forti: 'dolori forti' }[ck.dolori];
+    return h('section', { class: 'card' },
+      h('div', { class: 'sec-t', style: 'padding-top:0' }, h('p', { class: 'eyebrow' }, 'Prontezza di oggi'), h('button', { class: 'link', type: 'button', id: 'ck-modifica', onclick: () => { S.ui.ckEdit = true; S.ui.ck = { ...ck }; render(); } }, 'Modifica')),
+      h('div', { class: 'ready' },
+        h('div', { class: 'val' }, ck.prontezza, h('small', null, '%')),
+        h('div', { class: 'stack', style: 'gap:4px' }, h('span', { class: 'pill ' + f.cls }, f.t), h('span', { class: 'small' }, f.descr))),
+      h('p', { class: 'small' }, `Sonno ${num(ck.ore, 1)} h, qualità ${ck.qualita}/5 · energia ${ck.energia}/5 · ${dol} · umore ${ck.umore}/5`));
+  }
+  if (!S.ui.ck) {
+    const u = ultimoCheckin();
+    S.ui.ck = { ore: u ? u.ore : 7.5, qualita: 3, energia: 3, dolori: 'nessuno', umore: 3 };
+  }
+  const c = S.ui.ck;
+  const set = (k, v) => { c[k] = v; render(); };
+  const scala = (id, k, basso, alto) => h('div', { class: 'field' },
+    h('span', { class: 'lab' }, { qualita: 'Qualità del sonno', energia: 'Energia', umore: 'Umore' }[k]),
+    chips(id, [1, 2, 3, 4, 5].map(v => ({ v, l: String(v) })), c[k], v => set(k, v)),
+    h('div', { class: 'scale-cap' }, h('span', null, basso), h('span', null, alto)));
+  return h('section', { class: 'card' },
+    h('div', { class: 'stack', style: 'gap:4px' }, h('h2', null, 'Check-in del mattino'), h('p', { class: 'small' }, '30 secondi. Decide quanto spingere oggi.')),
+    h('div', { class: 'field' },
+      h('span', { class: 'lab' }, 'Ore di sonno'),
+      h('div', { class: 'stepper' },
+        h('button', { type: 'button', id: 'ck-ore-meno', 'aria-label': 'Meno mezz\'ora', onclick: () => set('ore', clamp(c.ore - .5, 3, 12)) }, '−'),
+        h('output', null, num(c.ore, 1) + ' h'),
+        h('button', { type: 'button', id: 'ck-ore-piu', 'aria-label': 'Più mezz\'ora', onclick: () => set('ore', clamp(c.ore + .5, 3, 12)) }, '+'))),
+    scala('ck-q', 'qualita', 'pessima', 'ottima'),
+    scala('ck-e', 'energia', 'a terra', 'al massimo'),
+    h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Dolori muscolari'),
+      chips('ck-d', [{ v: 'nessuno', l: 'Nessuno' }, { v: 'lievi', l: 'Lievi' }, { v: 'forti', l: 'Forti' }], c.dolori, v => set('dolori', v))),
+    scala('ck-u', 'umore', 'basso', 'ottimo'),
+    h('div', { class: 'row-btns' },
+      h('button', { class: 'btn', type: 'button', id: 'ck-salva', onclick: salvaCheckin }, 'Salva check-in'),
+      S.ui.ckEdit ? h('button', { class: 'btn ghost', type: 'button', id: 'ck-annulla', onclick: () => { S.ui.ckEdit = false; S.ui.ck = null; render(); } }, 'Annulla') : null));
+}
+function salvaCheckin() {
+  const d = isoGiorno(), c = { ...S.ui.ck, ts: Date.now() };
+  c.prontezza = prontezza(c);
+  giorno(d).checkin = c;
+  S.ui.ckEdit = false; S.ui.ck = null;
+  scriviGiorno(d);
+  render();
+  toast('Check-in salvato.');
+}
+
+function stimaMinuti(k) {
+  const def = SESSIONI[k];
+  const pot = def.potenza.reduce((a, e) => a + e.s, 0);
+  const tsec = TIMER[def.timer].fasi.reduce((a, f) => a + f.sec, 0);
+  return Math.round((8 + pot * 1 + def.forza.length * 3 * 1.6 + def.presa.length * 3 * 1.2 + tsec / 60 + 5) / 5) * 5;
+}
+function nomeEsercizio(k) { const sc = SCALE[k]; if (!sc) return FISSI[k].nome; return sc.livelli[S.profilo.livelli[k] ?? 0].n; }
+function cardProssima(g) {
+  const k = S.profilo.prossima, def = SESSIONI[k];
+  const fatte = sessioniSettimana().length;
+  const oggiFatta = Object.values(g.sessioni || {});
+  return h('section', { class: 'card key' },
+    h('p', { class: 'eyebrow' }, `Allenamento · ${fatte} di ${S.profilo.settimana} questa settimana`),
+    h('div', { class: 'stack', style: 'gap:4px' }, h('h2', null, def.nome), h('p', { class: 'small' }, def.tema)),
+    h('dl', { class: 'kv' },
+      h('dt', null, 'Potenza'), h('dd', null, def.potenza.map(e => e.n).join(', ')),
+      h('dt', null, 'Forza'), h('dd', null, def.forza.map(nomeEsercizio).join(', ')),
+      h('dt', null, 'Presa'), h('dd', null, def.presa.map(nomeEsercizio).join(', ')),
+      h('dt', null, 'Fiato'), h('dd', null, TIMER[def.timer].nome),
+      h('dt', null, 'Durata'), h('dd', { class: 'mono' }, `circa ${stimaMinuti(k)} min`)),
+    oggiFatta.length ? h('p', { class: 'banner good' }, `Oggi ti sei già allenato. Il recupero fa parte dell'allenamento: il prossimo tra due o tre giorni.`) : null,
+    h('button', { class: 'btn block', type: 'button', id: 'oggi-inizia', onclick: () => iniziaSessione(k) }, 'Inizia l\'allenamento'));
+}
+function cardInCorso() {
+  const s = S.sessione;
+  return h('section', { class: 'card key' },
+    h('p', { class: 'eyebrow' }, `In corso dalle ${ora(s.inizio)}`),
+    h('h2', null, nomeSessione(s.k)),
+    h('button', { class: 'btn block', type: 'button', id: 'oggi-riprendi', onclick: () => vai('allena') }, 'Riprendi la sessione'));
+}
+function cardTestFisici() {
+  const ultimi = Object.keys(TEST_FISICI).map(k => storico(k)).filter(a => a.length).map(a => a[a.length - 1].ts);
+  if (!ultimi.length) {
+    return h('section', { class: 'card' },
+      h('h2', null, 'Misura il punto di partenza'),
+      h('p', { class: 'small' }, '9 test fisici, circa 30 minuti in tutto, anche in giorni diversi. Li ripeti ogni 4-6 settimane per vedere quanto sei migliorato.'),
+      h('button', { class: 'btn soft block', type: 'button', id: 'oggi-test', onclick: () => vai('prog') }, 'Vai ai test fisici'));
+  }
+  const giorniDa = Math.floor((Date.now() - Math.max(...ultimi)) / 864e5);
+  if (giorniDa >= 42) {
+    return h('section', { class: 'card' },
+      h('h2', null, 'È ora di ritestare'),
+      h('p', { class: 'small' }, `L'ultimo test fisico risale a ${giorniDa} giorni fa. Ripeti i test per aggiornare i progressi.`),
+      h('button', { class: 'btn soft block', type: 'button', id: 'oggi-ritest', onclick: () => vai('prog') }, 'Vai ai test fisici'));
+  }
+  return null;
+}
+function labOggi() {
+  const n = Math.floor(daIso(isoGiorno()).getTime() / 864e5);
+  return [...COPPIE_LAB[n % COPPIE_LAB.length], 'respiro'];
+}
+function cardLabOggi(g) {
+  const fatti = new Set(Object.values(g.test || {}).map(t => t.k));
+  return h('section', { class: 'card' },
+    h('div', { class: 'stack', style: 'gap:4px' }, h('h2', null, 'Laboratorio di oggi'), h('p', { class: 'small' }, 'Mente e sensi, circa 10 minuti. Vale anche nei giorni di riposo.')),
+    h('div', { class: 'list' }, labOggi().map(k => {
+      const t = LAB[k], st = storico(k), u = st[st.length - 1];
+      return h('button', { class: 'li-btn', type: 'button', id: 'lo-' + k, onclick: () => apriLab(k) },
+        h('div', null, h('div', { class: 't' }, t.nome), h('div', { class: 'd' }, t.descr)),
+        h('div', { class: 'r' }, fatti.has(k) ? h('span', { class: 'pill good' }, svg(ICO_OK), 'Fatto') : h('span', { class: 'pill acc' }, t.durata),
+          u ? h('span', { class: 'small mono' }, 'ultimo ' + fmt(u.v, t.unita)) : null));
+    })));
+}
+function cardSettimana() {
+  const L = ['L', 'M', 'M', 'G', 'V', 'S', 'D'], lun = lunedi(), oggi = isoGiorno();
+  return h('section', { class: 'card' },
+    h('div', { class: 'sec-t', style: 'padding-top:0' }, h('h2', null, 'Questa settimana'), h('span', { class: 'small mono' }, `${sessioniSettimana().length}/${S.profilo.settimana} sessioni`)),
+    h('div', { class: 'week' }, L.map((l, i) => {
+      const d = new Date(lun); d.setDate(lun.getDate() + i);
+      const iso = isoGiorno(d), g = S.giorni[iso] || {};
+      const ns = Object.keys(g.sessioni || {}).length, lab = Object.values(g.test || {}).some(t => LAB[t.k]), np = Object.keys(g.pause || {}).length;
+      return h('div', { class: 'wd' + (iso === oggi ? ' oggi' : '') }, h('span', { class: 'l' }, l), h('span', { class: 'n' }, d.getDate()),
+        h('span', { class: 'm' }, ns ? h('span', { class: 's' }) : null, lab ? h('span', { class: 'b' }) : null, np ? h('span', { class: 'p' }) : null));
+    })),
+    h('div', { class: 'legend' }, h('span', null, h('i', { class: 's' }), 'allenamento'), h('span', null, h('i', { class: 'b' }), 'laboratorio'), h('span', null, h('i', { class: 'p' }), 'pausa attiva')));
+}
+
+/* ---------- Vista: Allenamento ---------- */
+function vAllena() {
+  if (S.sessione) return vPlayer();
+  const w = h('div', { class: 'stack' });
+  if (S.riepilogo) w.append(cardRiepilogo());
+  w.append(h('header', { class: 'vh' }, h('p', { class: 'eyebrow' }, `${S.profilo.settimana} volte a settimana`), h('h1', null, 'Allenamento'),
+    h('p', { class: 'lead' }, 'Sempre lo stesso allenamento, e ogni volta alleni tutto: spinta, trazioni, gambe, catena posteriore, core, presa, potenza e fiato. Solo corpo libero e sbarra, a escursione completa.')));
+  for (const k of ORDINE) {
+    const def = SESSIONI[k], prossima = k === S.profilo.prossima;
+    w.append(h('section', { class: 'card' + (prossima ? ' key' : '') },
+      h('div', { class: 'ex-top' }, h('h2', null, def.nome), h('span', { class: 'small mono' }, `circa ${stimaMinuti(k)} min`)),
+      h('p', { class: 'small' }, def.tema),
+      h('dl', { class: 'kv' },
+        h('dt', null, 'Forza'), h('dd', null, def.forza.map(nomeEsercizio).join(', ')),
+        h('dt', null, 'Fiato'), h('dd', null, TIMER[def.timer].nome)),
+      h('button', { class: 'btn block' + (prossima ? '' : ' ghost'), type: 'button', id: 'ini-' + k, onclick: () => iniziaSessione(k) }, 'Inizia l\'allenamento')));
+  }
+  w.append(h('div', { class: 'sec-t' }, h('h2', null, 'Le tue scale'), h('span', { class: 'small' }, 'livello attuale')));
+  w.append(h('p', { class: 'small' }, 'Al primo allenamento scegli il livello in cui riesci a fare tutte le serie con buona tecnica, dentro l\'intervallo di ripetizioni. Poi l\'app ti fa salire da sola.'));
+  w.append(h('section', { class: 'card' }, h('div', { class: 'list' }, Object.keys(SCALE).map(k => {
+    const sc = SCALE[k], l = S.profilo.livelli[k] ?? 0;
+    const cambia = dl => { S.profilo.livelli[k] = clamp(l + dl, 0, sc.livelli.length - 1); scriviProfilo(); render(); };
+    return h('div', { class: 'li' },
+      h('div', { style: 'min-width:0' }, h('div', { class: 'd' }, sc.nome), h('div', { class: 't' }, sc.livelli[l].n), pips(l, sc.livelli.length)),
+      h('div', { class: 'lvl' },
+        h('button', { type: 'button', id: `sc-${k}-giu`, 'aria-label': 'Livello più facile', disabled: l === 0, onclick: () => cambia(-1) }, '‹'),
+        h('span', { class: 'mono' }, `L${l + 1}/${sc.livelli.length}`),
+        h('button', { type: 'button', id: `sc-${k}-su`, 'aria-label': 'Livello più difficile', disabled: l === sc.livelli.length - 1, onclick: () => cambia(1) }, '›')));
+  }))));
+  return w;
+}
+
+function iniziaSessione(k) {
+  if (S.sessione) { vai('allena'); return; }
+  audio();
+  const ck = (S.giorni[isoGiorno()] || {}).checkin;
+  const p = ck ? ck.prontezza : null, ridotta = p != null && p < 45;
+  const def = SESSIONI[k], n = ridotta ? 2 : 3;
+  const es = {};
+  for (const e of [...def.forza, ...def.presa]) es[e] = { liv: SCALE[e] ? (S.profilo.livelli[e] ?? 0) : null, serie: Array(n).fill('') };
+  S.sessione = { id: uid(), k, inizio: Date.now(), prontezza: p, ridotta, risc: RISC.map(() => false), defat: DEFAT.map(() => false), potenza: def.potenza.map(e => Array(e.s).fill(false)), es, timer: false };
+  S.riepilogo = null; S.ui = {};
+  salvaBozza(); tieniAcceso(true);
+  S.vista = 'allena'; render(); window.scrollTo(0, 0);
+}
+
+function blocco(n, titolo, meta, ...corpo) {
+  return h('section', { class: 'blk' },
+    h('div', { class: 'blk-h' }, h('span', { class: 'blk-n' }, n), h('h2', null, titolo), meta ? h('span', { class: 'm' }, meta) : null),
+    ...corpo);
+}
+function checklist(voci, stato, pref) {
+  return h('div', { class: 'card', style: 'padding-block:6px' }, voci.map((v, i) =>
+    h('button', { class: 'check', type: 'button', id: `${pref}-${i}`, 'aria-pressed': String(!!stato[i]), onclick: () => { stato[i] = !stato[i]; salvaBozza(); render(); } },
+      h('span', { class: 'box' }, stato[i] ? svg(ICO_OK) : null), h('span', { class: 'tx' }, v))));
+}
+function vPlayer() {
+  const s = S.sessione, def = SESSIONI[s.k], n = s.ridotta ? 2 : 3;
+  const tsec = faseTimer(def.timer).reduce((a, f) => a + f.sec, 0);
+  return h('div', { class: 'stack' },
+    h('header', { class: 'vh' }, h('p', { class: 'eyebrow' }, `In corso · iniziata alle ${ora(s.inizio)}`), h('h1', null, def.nome), h('p', { class: 'lead' }, def.tema)),
+    s.ridotta ? h('p', { class: 'banner bad' }, `Prontezza ${s.prontezza}%: oggi 2 serie per esercizio e condizionamento dimezzato.`) : null,
+    blocco(1, 'Riscaldamento', '8 min', checklist(RISC, s.risc, 'risc')),
+    blocco(2, 'Potenza e agilità', 'qualità, non fatica', def.potenza.map((e, i) => esPotenza(e, i))),
+    blocco(3, 'Forza', `${n} serie`, h('p', { class: 'small' }, 'Alterna a coppie: 1A e 1B, poi 2A e 2B, poi 3A e 3B. Escursione completa in ogni ripetizione. 90 secondi di recupero tra un esercizio e l\'altro.'), def.forza.map((k, i) => esScala(k, CODICI[i]))),
+    blocco(4, 'Presa', `${n} serie`, def.presa.map(k => esScala(k, null))),
+    blocco(5, 'Condizionamento', mmss(tsec) + ' min', cardTimer(def.timer)),
+    blocco(6, 'Defaticamento', '5 min', checklist(DEFAT, s.defat, 'defat')),
+    cardFine());
+}
+function esPotenza(e, i) {
+  const st = S.sessione.potenza[i];
+  return h('div', { class: 'card' },
+    h('div', { class: 'ex-top' }, h('h3', null, e.n), h('span', { class: 'mono small' }, `${e.s} × ${e.r}`)),
+    h('p', { class: 'cue' }, e.c),
+    h('div', { class: 'tog', role: 'group', 'aria-label': 'Serie completate' }, st.map((v, j) =>
+      h('button', { type: 'button', id: `pot-${i}-${j}`, 'aria-pressed': String(v), 'aria-label': `Serie ${j + 1}`, onclick: () => { st[j] = !st[j]; salvaBozza(); render(); } }, j + 1))),
+    h('button', { class: 'btn ghost sm', type: 'button', id: `pot-${i}-rec`, onclick: () => avviaRecupero(45) }, 'Recupero 45 s'));
+}
+function esScala(k, codice) {
+  const sc = SCALE[k] || FISSI[k], e = S.sessione.es[k];
+  const lv = sc.livelli ? sc.livelli[e.liv] : null;
+  const prec = sc.livelli ? ultimaVolta(k, e.liv) : ultimaVolta(k, null);
+  const unit = sc.tipo === 'sec' ? 's' : 'rip';
+  const cambia = dl => { e.liv = clamp(e.liv + dl, 0, sc.livelli.length - 1); salvaBozza(); render(); };
+  return h('div', { class: 'card' },
+    h('div', { class: 'ex-top' },
+      h('span', { class: 'eyebrow' }, codice ? h('span', { class: 'ex-code' }, codice + ' · ') : null, sc.nome),
+      lv ? h('div', { class: 'lvl' },
+        h('button', { type: 'button', id: `lv-${k}-giu`, 'aria-label': 'Livello più facile', disabled: e.liv === 0, onclick: () => cambia(-1) }, '‹'),
+        h('span', { class: 'mono' }, `L${e.liv + 1}/${sc.livelli.length}`),
+        h('button', { type: 'button', id: `lv-${k}-su`, 'aria-label': 'Livello più difficile', disabled: e.liv === sc.livelli.length - 1, onclick: () => cambia(1) }, '›')) : null),
+    h('h3', null, lv ? lv.n : sc.nome),
+    h('p', { class: 'cue' }, lv ? lv.c : sc.c),
+    h('div', { class: 'target' },
+      h('span', null, 'Obiettivo ', h('b', null, `${e.serie.length} × ${sc.range[0]}-${sc.range[1]} ${unit}`)),
+      prec ? h('span', { class: 'small' }, 'Ultima volta ', h('b', null, prec.join(' · '))) : null),
+    h('div', { class: 'sets' + (e.serie.length === 2 ? ' n2' : '') }, e.serie.map((v, j) => {
+      const id = `in-${k}-${j}`;
+      const inp = h('input', { id, type: 'text', inputmode: 'numeric', pattern: '[0-9]*', autocomplete: 'off', value: v, placeholder: prec && prec[j] != null ? String(prec[j]) : '–', 'aria-label': `Serie ${j + 1}, ${unit === 's' ? 'secondi' : 'ripetizioni'}` });
+      const marca = () => inp.classList.toggle('top', inp.value !== '' && +inp.value >= sc.range[1]);
+      marca();
+      inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 3); e.serie[j] = inp.value; marca(); salvaBozza(); });
+      return h('div', { class: 'set' }, h('label', { for: id }, `Serie ${j + 1}`), inp);
+    })),
+    h('button', { class: 'btn ghost sm', type: 'button', id: `rec-${k}`, onclick: () => avviaRecupero(sc.tipo === 'sec' ? 60 : 90) }, sc.tipo === 'sec' ? 'Recupero 60 s' : 'Recupero 90 s'));
+}
+function faseTimer(chiave) {
+  let f = TIMER[chiave].fasi;
+  if (S.sessione && S.sessione.ridotta) { f = f.slice(0, Math.ceil(f.length / 2)); while (f.length && f[f.length - 1].tipo === 'pausa') f = f.slice(0, -1); }
+  return f;
+}
+function cardTimer(chiave) {
+  const t = TIMER[chiave];
+  return h('div', { class: 'card' },
+    h('div', { class: 'ex-top' }, h('h3', null, t.nome), S.sessione.timer ? h('span', { class: 'pill good' }, svg(ICO_OK), 'Fatto') : null),
+    h('p', { class: 'cue' }, t.descr),
+    h('button', { class: 'btn block' + (S.sessione.timer ? ' ghost' : ''), type: 'button', id: 'tm-avvia', onclick: () => apriTimer(chiave) }, S.sessione.timer ? 'Ripeti il timer' : 'Avvia il timer'));
+}
+function contaSerie() {
+  let fatte = 0, tot = 0;
+  for (const e of Object.values(S.sessione.es)) for (const v of e.serie) { tot++; if (v !== '') fatte++; }
+  return { fatte, tot };
+}
+function cardFine() {
+  const { fatte, tot } = contaSerie();
+  if (S.ui.confermaAnnulla) {
+    return h('section', { class: 'card' },
+      h('h3', null, 'Eliminare la sessione in corso?'), h('p', { class: 'small' }, 'Quello che hai segnato non verrà salvato.'),
+      h('div', { class: 'row-btns' },
+        h('button', { class: 'btn danger', type: 'button', id: 'fine-elimina', onclick: annullaSessione }, 'Elimina sessione'),
+        h('button', { class: 'btn ghost', type: 'button', id: 'fine-torna', onclick: () => { S.ui.confermaAnnulla = false; render(); } }, 'Torna alla sessione')));
+  }
+  return h('section', { class: 'card' },
+    h('p', { class: 'small' }, `Serie di forza e presa segnate: ${fatte} di ${tot}.`),
+    h('button', { class: 'btn block', type: 'button', id: 'fine-salva', onclick: terminaSessione }, 'Termina e salva'),
+    h('button', { class: 'link', type: 'button', id: 'fine-annulla', onclick: () => { S.ui.confermaAnnulla = true; render(); } }, 'Elimina la sessione'));
+}
+function annullaSessione() {
+  S.sessione = null; S.ui = {}; salvaBozza(); fermaRecupero(); tieniAcceso(false); render(); window.scrollTo(0, 0);
+}
+function terminaSessione() {
+  const s = S.sessione, fine = Date.now();
+  const esercizi = [], salite = [], sotto = [];
+  for (const [k, e] of Object.entries(s.es)) {
+    const vals = e.serie.map(v => parseInt(v, 10)).filter(Number.isFinite);
+    esercizi.push({ k, liv: e.liv, serie: vals });
+    const sc = SCALE[k];
+    if (!sc) continue;
+    let nuovo = e.liv;
+    if (vals.length === e.serie.length && vals.length) {
+      if (vals.every(v => v >= sc.range[1]) && e.liv < sc.livelli.length - 1) { nuovo = e.liv + 1; salite.push(k); }
+      else if (vals.every(v => v < sc.range[0]) && e.liv > 0) sotto.push(k);
+    }
+    S.profilo.livelli[k] = nuovo;
+  }
+  const pot = s.potenza.flat();
+  const rec = { k: s.k, inizio: s.inizio, fine, min: Math.round((fine - s.inizio) / 6e4), prontezza: s.prontezza, ridotta: s.ridotta, esercizi,
+    potenza: { fatte: pot.filter(Boolean).length, tot: pot.length }, condizionamento: s.timer, salite };
+  const d = isoGiorno();
+  giorno(d).sessioni[s.id] = rec;
+  S.profilo.prossima = ORDINE[(ORDINE.indexOf(s.k) + 1) % ORDINE.length];
+  scriviGiorno(d); scriviProfilo();
+  S.riepilogo = { rec, salite, sotto };
+  S.sessione = null; S.ui = {};
+  salvaBozza(); fermaRecupero(); tieniAcceso(false);
+  render(); window.scrollTo(0, 0);
+}
+function cardRiepilogo() {
+  const { rec, salite, sotto } = S.riepilogo;
+  const serie = rec.esercizi.reduce((a, e) => a + e.serie.length, 0);
+  return h('section', { class: 'card key' },
+    h('p', { class: 'eyebrow' }, 'Allenamento salvato'),
+    h('h2', null, `${nomeSessione(rec.k)}: ${rec.min} minuti`),
+    h('p', { class: 'small' }, `${serie} serie di forza e presa · potenza ${rec.potenza.fatte}/${rec.potenza.tot} · condizionamento ${rec.condizionamento ? 'fatto' : 'saltato'}`),
+    salite.length ? h('div', { class: 'banner good' }, h('b', null, 'Sali di livello'), h('div', null, salite.map(k => h('div', null, `${SCALE[k].nome}: ${SCALE[k].livelli[S.profilo.livelli[k]].n}`)))) : null,
+    sotto.length ? h('div', { class: 'banner warn' }, h('b', null, 'Sotto il minimo di ripetizioni'), h('div', null, sotto.map(k => SCALE[k].nome).join(', ') + '. Valuta di scendere di un livello qui sotto.')) : null,
+        h('button', { class: 'btn ghost', type: 'button', id: 'riep-chiudi', onclick: () => { S.riepilogo = null; render(); } }, 'Chiudi'));
+}
+
+/* ---------- Recupero tra le serie ---------- */
+const R = { fine: 0, tot: 0, int: null };
+function avviaRecupero(sec) {
+  audio();
+  R.tot = sec; R.fine = performance.now() + sec * 1000;
+  clearInterval(R.int); R.int = setInterval(tickRecupero, 250); tickRecupero();
+}
+function tickRecupero() {
+  const left = (R.fine - performance.now()) / 1000, bar = $('#recupero');
+  if (left <= 0) {
+    fermaRecupero(); beep(990, .22, .3); setTimeout(() => beep(990, .22, .3), 280); vibra([200, 100, 200]);
+    toast('Recupero finito: prossima serie.');
+    return;
+  }
+  bar.hidden = false;
+  bar.querySelector('.r-t').textContent = mmss(left);
+  bar.querySelector('.r-fill').style.transform = `scaleX(${clamp(left / R.tot, 0, 1)})`;
+}
+function fermaRecupero() { clearInterval(R.int); R.int = null; $('#recupero').hidden = true; }
+$('#rec-piu').addEventListener('click', () => { R.fine += 15000; R.tot += 15; tickRecupero(); });
+$('#rec-stop').addEventListener('click', fermaRecupero);
+
+/* ---------- Overlay ---------- */
+let pulizia = null;
+function apriOverlay(nodo, cleanup) {
+  chiudiOverlay(true);
+  const ov = $('#overlay');
+  ov.replaceChildren(h('div', { class: 'ov-in' }, nodo));
+  ov.hidden = false; document.body.classList.add('ov-open');
+  pulizia = cleanup || null;
+  ov.scrollTop = 0;
+}
+function chiudiOverlay(silenzioso) {
+  if (pulizia) { try { pulizia(); } catch {} pulizia = null; }
+  const ov = $('#overlay');
+  if (ov.hidden) return;
+  ov.hidden = true; ov.replaceChildren(); document.body.classList.remove('ov-open');
+  tieniAcceso(!!S.sessione);
+  if (silenzioso !== true) render();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#overlay').hidden) chiudiOverlay(); });
+
+/* ---------- Timer a intervalli ---------- */
+function apriTimer(chiave) {
+  audio(); tieniAcceso(true);
+  const t = TIMER[chiave];
+  const fasi = [{ lab: 'Preparati', sec: 10, tipo: 'pausa' }, ...faseTimer(chiave)];
+  const totale = fasi.reduce((a, f) => a + f.sec, 0);
+  let i = 0, fineFase = 0, ferma = null, bip = null, int = null;
+  const elPh = h('div', { class: 'phase' }), elT = h('div', { class: 'big' }), elNext = h('p', { class: 'small', style: 'text-align:center' });
+  const elGiro = h('span'), elTot = h('span'), elProg = h('i');
+  const box = h('div', { class: 'tm' }, h('div', { class: 'meta' }, elGiro, elTot), elPh, elT, elNext, h('div', { class: 'prog' }, elProg));
+  const bPausa = h('button', { class: 'btn ghost', type: 'button', id: 'tm-pausa', onclick: () => {
+    if (ferma == null) { ferma = fineFase - performance.now(); bPausa.textContent = 'Riprendi'; }
+    else { fineFase = performance.now() + ferma; ferma = null; bPausa.textContent = 'Pausa'; }
+    disegna();
+  } }, 'Pausa');
+  const lavori = fasi.filter(f => f.tipo === 'lavoro').length;
+  function disegna() {
+    const f = fasi[i];
+    const left = ferma != null ? ferma / 1000 : (fineFase - performance.now()) / 1000;
+    box.dataset.t = f.tipo;
+    elPh.textContent = ferma != null ? 'In pausa' : f.lab;
+    elT.textContent = mmss(left);
+    const giro = fasi.slice(0, i + 1).filter(x => x.tipo === 'lavoro').length;
+    elGiro.textContent = giro ? `Giro ${giro} di ${lavori}` : `${lavori} giri`;
+    const passato = fasi.slice(0, i).reduce((a, x) => a + x.sec, 0) + (f.sec - Math.max(0, left));
+    elTot.textContent = `restano ${mmss(totale - passato)}`;
+    elProg.style.transform = `scaleX(${clamp(passato / totale, 0, 1)})`;
+    const nx = fasi[i + 1];
+    elNext.textContent = nx ? `Poi: ${nx.lab} · ${mmss(nx.sec)}` : 'Ultima fase';
+  }
+  function entra(idx) {
+    i = idx;
+    if (i >= fasi.length) return finito();
+    fineFase = performance.now() + fasi[i].sec * 1000; bip = null;
+    const lav = fasi[i].tipo === 'lavoro';
+    beep(lav ? 1175 : 660, .4, .32); vibra(lav ? [300] : [120, 80, 120]);
+    disegna();
+  }
+  function tick() {
+    if (ferma != null) return;
+    const left = (fineFase - performance.now()) / 1000;
+    if (left <= 0) { entra(i + 1); return; }
+    const s = Math.ceil(left);
+    if (s <= 3 && s !== bip) { bip = s; beep(880, .08, .22); }
+    disegna();
+  }
+  function finito() {
+    clearInterval(int); int = null;
+    if (S.sessione) { S.sessione.timer = true; salvaBozza(); }
+    beep(1175, .2, .3); setTimeout(() => beep(1397, .35, .3), 240); vibra([300, 120, 300]);
+    apriOverlay(h('div', { class: 'ov-body' },
+      h('div', { class: 'res' }, h('p', { class: 'eyebrow' }, 'Condizionamento'), h('div', { class: 'phase' }, 'Finito'), h('p', { class: 'small' }, `${t.nome} completato. Cammina un paio di minuti prima del defaticamento.`)),
+      h('button', { class: 'btn block', type: 'button', id: 'tm-ok', onclick: () => chiudiOverlay() }, 'Torna alla sessione')));
+  }
+  apriOverlay(h('div', { class: 'ov-body' },
+    h('div', { class: 'ov-top' }, h('div', null, h('p', { class: 'eyebrow' }, 'Condizionamento'), h('h2', null, t.nome)), h('button', { class: 'btn ghost sm', type: 'button', id: 'tm-chiudi', onclick: () => chiudiOverlay() }, 'Chiudi')),
+    box,
+    h('div', { class: 'row-btns' }, bPausa, h('button', { class: 'btn ghost', type: 'button', id: 'tm-salta', onclick: () => { ferma = null; bPausa.textContent = 'Pausa'; entra(i + 1); } }, 'Salta fase'))),
+  () => { clearInterval(int); });
+  entra(0);
+  int = setInterval(tick, 200);
+}
+
+/* ---------- Laboratorio ---------- */
+function vLab() {
+  const g = S.giorni[isoGiorno()] || {};
+  const fatti = new Set(Object.values(g.test || {}).map(t => t.k));
+  return h('div', { class: 'stack' },
+    h('header', { class: 'vh' }, h('p', { class: 'eyebrow' }, 'Mente e sensi'), h('h1', null, 'Laboratorio'),
+      h('p', { class: 'lead' }, '10-15 minuti al giorno, anche nei giorni senza allenamento. Ogni prova registra il risultato e ne segue l\'andamento.')),
+    DOMINI_LAB.map(dom => [
+      h('div', { class: 'sec-t' }, h('h2', null, dom)),
+      h('section', { class: 'card', style: 'padding-block:4px' }, h('div', { class: 'list' }, Object.entries(LAB).filter(([, t]) => t.dominio === dom).map(([k, t]) => {
+        const st = storico(k), u = st[st.length - 1], best = migliore(st, t.meglio);
+        return h('button', { class: 'li-btn', type: 'button', id: 'lab-' + k, onclick: () => apriLab(k) },
+          h('div', { style: 'min-width:0' },
+            h('div', { class: 't' }, t.nome, ' ', fatti.has(k) ? h('span', { class: 'pill good' }, 'oggi') : null),
+            h('div', { class: 'd' }, t.descr),
+            u ? h('div', { class: 'd mono' }, `ultimo ${fmt(u.v, t.unita)} · migliore ${fmt(best.v, t.unita)}`) : h('div', { class: 'd' }, 'Nessun risultato ancora')),
+          h('div', { class: 'r' }, st.length > 1 ? spark(st.slice(-20).map(x => x.v)) : h('span', { class: 'pill acc' }, t.durata)));
+      })))]),
+    h('p', { class: 'small' }, 'I tempi di reazione dipendono anche dallo schermo e dal touch. Confronta i risultati sempre sullo stesso telefono.'));
+}
+
+function apriLab(k) {
+  audio();
+  const t = LAB[k], st = storico(k), u = st[st.length - 1], best = migliore(st, t.meglio);
+  apriOverlay(h('div', { class: 'ov-body' },
+    testaLab(k),
+    h('div', { class: 'card' },
+      h('p', null, t.descr),
+      h('p', { class: 'small' }, t.ricerca),
+      u ? h('dl', { class: 'kv' }, h('dt', null, 'Ultimo'), h('dd', { class: 'mono' }, fmt(u.v, t.unita)), h('dt', null, 'Migliore'), h('dd', { class: 'mono' }, fmt(best.v, t.unita)), h('dt', null, 'Prove fatte'), h('dd', { class: 'mono' }, st.length)) : null),
+    h('div', { style: 'flex:1' }),
+    h('button', { class: 'btn block', type: 'button', id: 'lab-inizia', onclick: () => eseguiLab(k) }, 'Inizia')));
+}
+function testaLab(k) {
+  const t = LAB[k];
+  return h('div', { class: 'ov-top' }, h('div', null, h('p', { class: 'eyebrow' }, t.dominio), h('h2', null, t.nome)),
+    h('button', { class: 'btn ghost sm', type: 'button', id: 'lab-chiudi', onclick: () => chiudiOverlay() }, 'Chiudi'));
+}
+function eseguiLab(k) {
+  const area = h('div', { class: 'ov-body' });
+  let stop = null;
+  apriOverlay(h('div', { class: 'ov-body' }, testaLab(k), area), () => { if (stop) stop(); });
+  stop = RUN[k](area, (v, x) => risultatoLab(k, v, x));
+}
+function risultatoLab(k, v, x) {
+  const t = LAB[k], st = storico(k), prec = st.length ? st[st.length - 1].v : null;
+  const bestPrec = migliore(st, t.meglio);
+  const record = v != null && bestPrec && (t.meglio === 'basso' ? v < bestPrec.v : v > bestPrec.v);
+  let salvato = null;
+  if (v != null) salvato = aggiungiTest(k, v, x);
+  const dett = [];
+  if (x) {
+    if (x.migliore != null) dett.push(['Tempo migliore', fmt(x.migliore, 'ms')]);
+    if (x.errori != null) dett.push(['Errori', `${x.errori} su ${x.prove}`]);
+    if (x.interferenza != null) dett.push(['Costo di interferenza', fmt(x.interferenza, 'ms')]);
+    if (x.schema) dett.push(['Schema', x.schema]);
+  }
+  apriOverlay(h('div', { class: 'ov-body' },
+    testaLab(k),
+    v == null ? h('div', { class: 'res' }, h('div', { class: 'phase' }, 'Nessun risultato'), h('p', { class: 'small' }, 'Non ci sono abbastanza risposte corrette per un risultato. Riprova con calma.'))
+      : h('div', { class: 'res' },
+        h('p', { class: 'eyebrow' }, { reazione: 'Tempo mediano', scelta: 'Tempo mediano, risposte corrette', stroop: 'Tempo mediano, risposte corrette', cifre: 'Sequenza più lunga', cifreInd: 'Sequenza più lunga', respiro: 'Minuti di pratica' }[k]),
+        h('div', { class: 'v' }, t.unita === 'ms' ? num(Math.round(v)) : num(v, 1), h('small', null, ' ' + t.unita)),
+        delta(prec, v, t.meglio, t.unita),
+        record ? h('span', { class: 'pill good' }, 'Nuovo record') : null),
+    dett.length ? h('div', { class: 'card' }, h('dl', { class: 'kv' }, dett.map(([a, b]) => [h('dt', null, a), h('dd', { class: 'mono' }, b)]))) : null,
+    h('div', { style: 'flex:1' }),
+    h('div', { class: 'row-btns' },
+      h('button', { class: 'btn ghost', type: 'button', id: 'lab-ripeti', onclick: () => eseguiLab(k) }, 'Ripeti'),
+      h('button', { class: 'btn', type: 'button', id: 'lab-fatto', onclick: () => chiudiOverlay() }, 'Fatto')),
+    salvato ? h('button', { class: 'link', type: 'button', id: 'lab-scarta', style: 'align-self:center', onclick: () => { rimuoviTest(salvato.d, salvato.id); chiudiOverlay(); toast('Risultato scartato.'); } }, 'Scarta questo risultato') : null));
+}
+
+const RUN = {
+  reazione(area, fine) {
+    const N = 8, tempi = []; let stato = 'pausa', t0 = 0, tm = null;
+    const cnt = h('p', { class: 'z-cnt' }), msg = h('p', { class: 'z-msg' });
+    const zona = h('div', { class: 'zona', role: 'button', tabindex: '0', id: 'zona', 'aria-label': 'Area di risposta' }, cnt, msg);
+    area.replaceChildren(zona, h('p', { class: 'small', style: 'text-align:center' }, 'Tocca appena il riquadro diventa blu.'));
+    const prossima = () => {
+      stato = 'attesa'; zona.dataset.s = 'attesa';
+      cnt.textContent = `Prova ${tempi.length + 1} di ${N}`; msg.textContent = 'Aspetta il blu';
+      tm = setTimeout(() => requestAnimationFrame(ts => { if (stato !== 'attesa') return; zona.dataset.s = 'via'; msg.textContent = 'Ora'; t0 = ts; stato = 'via'; }), 1200 + Math.random() * 2300);
+    };
+    const presto = () => { stato = 'pausa'; clearTimeout(tm); zona.dataset.s = 'errore'; msg.textContent = 'Troppo presto'; tm = setTimeout(prossima, 1100); };
+    const tocco = e => {
+      e.preventDefault();
+      if (stato === 'attesa') return presto();
+      if (stato !== 'via') return;
+      let rt = e.timeStamp - t0; if (!(rt > 0 && rt < 5000)) rt = performance.now() - t0;
+      if (rt < 100) return presto();
+      stato = 'pausa'; tempi.push(rt); zona.dataset.s = 'ok'; msg.textContent = `${Math.round(rt)} ms`;
+      if (tempi.length >= N) tm = setTimeout(() => fine(Math.round(mediana(tempi)), { migliore: Math.round(Math.min(...tempi)), prove: N }), 700);
+      else tm = setTimeout(prossima, 800);
+    };
+    zona.addEventListener('pointerdown', tocco);
+    zona.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') tocco(e); });
+    zona.focus({ preventScroll: true });
+    tm = setTimeout(prossima, 400);
+    return () => clearTimeout(tm);
+  },
+
+  scelta(area, fine) {
+    const N = 16, ok = []; let err = 0, fatte = 0, stato = 'pausa', lato = 0, t0 = 0, tm = null;
+    const dots = [h('span', { class: 'dot' }), h('span', { class: 'dot' })];
+    const cnt = h('p', { class: 'z-cnt over' });
+    const zona = h('div', { class: 'zona split', role: 'button', tabindex: '0', id: 'zona', 'aria-label': 'Area di risposta: lato sinistro o destro' },
+      cnt, h('div', { class: 'half' }, dots[0]), h('div', { class: 'half' }, dots[1]));
+    area.replaceChildren(zona, h('p', { class: 'small', style: 'text-align:center' }, 'Tocca la metà dello schermo dove compare il cerchio. Con la tastiera: frecce sinistra e destra.'));
+    const prossima = () => {
+      stato = 'attesa'; zona.dataset.s = ''; dots.forEach(d => d.classList.remove('on'));
+      cnt.textContent = `Prova ${fatte + 1} di ${N}`;
+      tm = setTimeout(() => requestAnimationFrame(ts => { if (stato !== 'attesa') return; lato = Math.random() < .5 ? 0 : 1; dots[lato].classList.add('on'); t0 = ts; stato = 'via'; }), 700 + Math.random() * 1500);
+    };
+    const rispondi = (scelto, ts) => {
+      if (stato === 'attesa') { clearTimeout(tm); stato = 'pausa'; zona.dataset.s = 'errore'; cnt.textContent = 'Troppo presto'; tm = setTimeout(prossima, 900); return; }
+      if (stato !== 'via') return;
+      let rt = ts - t0; if (!(rt > 0 && rt < 5000)) rt = performance.now() - t0;
+      stato = 'pausa'; fatte++;
+      if (scelto === lato) { ok.push(rt); zona.dataset.s = 'ok'; } else { err++; zona.dataset.s = 'errore'; }
+      if (fatte >= N) tm = setTimeout(() => fine(ok.length >= 4 ? Math.round(mediana(ok)) : null, { errori: err, prove: N }), 600);
+      else tm = setTimeout(prossima, 450);
+    };
+    zona.addEventListener('pointerdown', e => { e.preventDefault(); const r = zona.getBoundingClientRect(); rispondi(e.clientX - r.left < r.width / 2 ? 0 : 1, e.timeStamp); });
+    zona.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { e.preventDefault(); rispondi(0, e.timeStamp); } if (e.key === 'ArrowRight') { e.preventDefault(); rispondi(1, e.timeStamp); } });
+    zona.focus({ preventScroll: true });
+    tm = setTimeout(prossima, 500);
+    return () => clearTimeout(tm);
+  },
+
+  cifre(area, fine) { return cifre(area, fine, false); },
+  cifreInd(area, fine) { return cifre(area, fine, true); },
+
+  stroop(area, fine) {
+    const COL = [{ k: 0, l: 'ROSSO', n: 'Rosso', c: '#E5483B' }, { k: 1, l: 'VERDE', n: 'Verde', c: '#2FAA68' }, { k: 2, l: 'BLU', n: 'Blu', c: '#4F88F7' }, { k: 3, l: 'GIALLO', n: 'Giallo', c: '#EBB71F' }];
+    const prove = [];
+    for (let i = 0; i < 16; i++) { const a = i % 4; prove.push({ parola: a, ink: a }); let b; do { b = Math.floor(Math.random() * 4); } while (b === a); prove.push({ parola: a, ink: b }); }
+    for (let i = prove.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [prove[i], prove[j]] = [prove[j], prove[i]]; }
+    const ris = []; let i = 0, stato = 'pausa', t0 = 0, tm = null;
+    const stim = h('div', { class: 'stroop', id: 'stroop-stim', 'aria-live': 'off' }, '');
+    const cnt = h('p', { class: 'z-cnt', style: 'text-align:center' });
+    const btns = h('div', { class: 'st-btns' }, COL.map(c => {
+      const b = h('button', { type: 'button', id: 'st-' + c.k }, h('i', { style: `background:${c.c}` }), c.n);
+      b.addEventListener('pointerdown', e => { e.preventDefault(); rispondi(c.k, e.timeStamp); });
+      b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rispondi(c.k, e.timeStamp); } });
+      return b;
+    }));
+    area.replaceChildren(cnt, stim, btns, h('p', { class: 'small', style: 'text-align:center' }, 'Rispondi al colore con cui è scritta la parola. Veloce, ma preciso.'));
+    const prossima = () => {
+      if (i >= prove.length) return chiudi();
+      stato = 'pausa'; stim.classList.remove('err'); stim.style.color = 'var(--stim-ink)'; stim.textContent = '+';
+      cnt.textContent = `Prova ${i + 1} di ${prove.length}`;
+      tm = setTimeout(() => requestAnimationFrame(ts => { const p = prove[i]; stim.textContent = COL[p.parola].l; stim.style.color = COL[p.ink].c; t0 = ts; stato = 'via'; }), 450);
+    };
+    const rispondi = (k, ts) => {
+      if (stato !== 'via') return;
+      let rt = ts - t0; if (!(rt > 0 && rt < 5000)) rt = performance.now() - t0;
+      const p = prove[i]; stato = 'pausa';
+      const giusto = k === p.ink;
+      ris.push({ cong: p.parola === p.ink, rt, ok: giusto });
+      if (!giusto) stim.classList.add('err');
+      i++; tm = setTimeout(prossima, giusto ? 150 : 500);
+    };
+    const chiudi = () => {
+      const corr = ris.filter(r => r.ok);
+      const mc = mediana(corr.filter(r => r.cong).map(r => r.rt)), mi = mediana(corr.filter(r => !r.cong).map(r => r.rt));
+      const v = corr.length >= 8 ? Math.round(mediana(corr.map(r => r.rt))) : null;
+      fine(v, { errori: ris.length - corr.length, prove: ris.length, interferenza: mc != null && mi != null ? Math.round(mi - mc) : null });
+    };
+    tm = setTimeout(prossima, 500);
+    return () => clearTimeout(tm);
+  },
+
+  respiro(area, fine) {
+    const SCHEMI = {
+      lenta: { l: 'Lenta 5-5', fasi: [{ l: 'Inspira', s: 5, sc: 1 }, { l: 'Espira', s: 5, sc: .45 }] },
+      box: { l: 'Box 4-4-4-4', fasi: [{ l: 'Inspira', s: 4, sc: 1 }, { l: 'Trattieni', s: 4, sc: 1 }, { l: 'Espira', s: 4, sc: .45 }, { l: 'Trattieni', s: 4, sc: .45 }] },
+    };
+    let schema = 'lenta', minuti = 5, tm = null, int = null;
+    const scelte = () => {
+      area.replaceChildren(
+        h('div', { class: 'card' },
+          h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Schema'), chips('rs-schema', [{ v: 'lenta', l: 'Lenta 5-5' }, { v: 'box', l: 'Box 4-4-4-4' }], schema, v => { schema = v; scelte(); })),
+          h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Durata'), chips('rs-durata', [3, 5, 10].map(v => ({ v, l: v + ' min' })), minuti, v => { minuti = v; scelte(); })),
+          h('p', { class: 'small' }, schema === 'lenta' ? 'Circa 6 respiri al minuto. Respira con il naso e lascia che si muova la pancia.' : '4 secondi per fase. Usato per calmarsi prima di una prova o dopo uno sforzo.')),
+        h('div', { style: 'flex:1' }),
+        h('button', { class: 'btn block', type: 'button', id: 'rs-via', onclick: via }, 'Inizia'));
+    };
+    const via = () => {
+      tieniAcceso(true);
+      const fasi = SCHEMI[schema].fasi, totale = minuti * 60, t0 = performance.now();
+      const disc = h('div', { class: 'disc' }), ph = h('div', { class: 'phase' }), rest = h('p', { class: 'mono small' });
+      area.replaceChildren(
+        h('div', { class: 'breath' }, h('div', { class: 'ring' }, disc), h('div', { class: 'lbl' }, ph, rest)),
+        h('button', { class: 'btn ghost block', type: 'button', id: 'rs-stop', onclick: () => chiudi(true) }, 'Termina'));
+      let j = 0;
+      const passo = () => {
+        const f = fasi[j % fasi.length];
+        ph.textContent = f.l; disc.style.transition = `transform ${f.s}s ease-in-out`; disc.style.transform = `scale(${f.sc})`;
+        if (j) beep(f.sc === 1 ? 523 : 392, .25, .07);
+        j++; tm = setTimeout(passo, f.s * 1000);
+      };
+      const chiudi = anticipato => {
+        clearTimeout(tm); clearInterval(int); tm = int = null;
+        const fatti = (performance.now() - t0) / 60000;
+        if (anticipato && fatti < 1) { chiudiOverlay(); toast('Meno di un minuto: non registrato.'); return; }
+        fine(Math.round(Math.min(fatti, minuti) * 2) / 2, { schema: SCHEMI[schema].l });
+      };
+      int = setInterval(() => { const left = totale - (performance.now() - t0) / 1000; rest.textContent = `restano ${mmss(left)}`; if (left <= 0) chiudi(false); }, 250);
+      requestAnimationFrame(passo);
+      rest.textContent = `restano ${mmss(totale)}`;
+    };
+    scelte();
+    return () => { clearTimeout(tm); clearInterval(int); };
+  },
+};
+
+function cifre(area, fine, indietro) {
+  const inizio = indietro ? 3 : 4;
+  let len = inizio, tentativo = 0, max = 0, seq = [], inp = [], tm = null, attivo = false;
+  const info = h('p', { class: 'z-cnt', style: 'text-align:center' });
+  const disp = h('div', { class: 'cf-display', 'aria-live': 'polite' });
+  const entry = h('div', { class: 'cf-entry' });
+  const msg = h('p', { class: 'cf-msg' });
+  const tasti = [1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, 'OK'];
+  const pad = h('div', { class: 'cf-pad' }, tasti.map(t => h('button', { type: 'button', id: 'cf-' + (t === '⌫' ? 'canc' : t), class: t === 'OK' ? 'ok' : '', 'aria-label': t === '⌫' ? 'Cancella' : String(t), onclick: () => tasto(t) }, t)));
+  area.replaceChildren(info, disp, entry, msg, pad);
+  const aggiornaPad = () => pad.querySelectorAll('button').forEach(b => { b.disabled = !attivo || (b.id === 'cf-OK' && inp.length !== len); });
+  const tasto = t => {
+    if (!attivo) return;
+    if (t === '⌫') inp.pop();
+    else if (t === 'OK') return verifica();
+    else if (inp.length < len) inp.push(t);
+    entry.textContent = inp.join(' ');
+    aggiornaPad();
+  };
+  const onKey = e => { if (!attivo) return; if (/^[0-9]$/.test(e.key)) tasto(+e.key); else if (e.key === 'Backspace') tasto('⌫'); else if (e.key === 'Enter' && inp.length === len) tasto('OK'); };
+  document.addEventListener('keydown', onKey);
+  const mostra = () => {
+    attivo = false; inp = []; entry.textContent = ''; msg.textContent = ''; aggiornaPad();
+    seq = []; for (let k = 0; k < len; k++) { let d; do { d = Math.floor(Math.random() * 10); } while (k && d === seq[k - 1]); seq.push(d); }
+    info.textContent = `${len} cifre · ${indietro ? 'ripeti al contrario' : 'ripeti in ordine'}`;
+    let k = 0;
+    const step = () => {
+      if (k >= seq.length) { disp.textContent = ''; attivo = true; msg.textContent = indietro ? 'Scrivi dall\'ultima alla prima' : 'Scrivi la sequenza'; aggiornaPad(); return; }
+      disp.textContent = seq[k]; k++;
+      tm = setTimeout(() => { disp.textContent = ''; tm = setTimeout(step, 200); }, 800);
+    };
+    disp.textContent = '·'; tm = setTimeout(step, 700);
+  };
+  const verifica = () => {
+    attivo = false; aggiornaPad();
+    const giusta = indietro ? [...seq].reverse() : seq;
+    if (inp.join('') === giusta.join('')) {
+      max = len; tentativo = 0; msg.textContent = 'Giusto';
+      if (len >= 14) { tm = setTimeout(() => fine(max, {}), 700); return; }
+      len++; tm = setTimeout(mostra, 900);
+    } else {
+      tentativo++;
+      msg.textContent = `Era ${giusta.join(' ')}`;
+      if (tentativo >= 2) { tm = setTimeout(() => fine(max || inizio - 1, {}), 1600); return; }
+      tm = setTimeout(mostra, 1900);
+    }
+  };
+  aggiornaPad();
+  mostra();
+  return () => { clearTimeout(tm); document.removeEventListener('keydown', onKey); };
+}
+
+/* ---------- Pausa attiva: dati e timer di studio ---------- */
+function impPausa() { return { ...PAUSA_BASE, ...(S.profilo.pausa || {}) }; }
+function cambiaPausa(k, v) { S.profilo.pausa = { ...impPausa(), [k]: v }; S.ui.mescola = 0; scriviProfilo(); render(); }
+function pauseDi(d) { return Object.values((S.giorni[d] || {}).pause || {}); }
+function studioDi(d) { return Object.values((S.giorni[d] || {}).studio || {}).reduce((a, x) => a + (x.min || 0), 0); }
+function contaPause() { return Object.values(S.giorni).reduce((a, g) => a + Object.keys(g.pause || {}).length, 0); }
+function prossimaPausa(durata) { const p = impPausa(); return componiPausa(durata, p.focus, contaPause() + (S.ui.mescola || 0)); }
+function riepilogoPause(n) {
+  const r = { pause: 0, sec: 0, studio: 0, giorni: 0 };
+  for (let i = 0; i < n; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const iso = isoGiorno(d), p = pauseDi(iso);
+    r.pause += p.length; r.sec += p.reduce((a, x) => a + (x.sec || 0), 0); r.studio += studioDi(iso);
+    if (p.length) r.giorni++;
+  }
+  return r;
+}
+function durataEs(e) { return e.lati ? `2 × ${e.s / 2} s` : `${e.s} s`; }
+function notificheApp() { if (!APP) return false; try { return !!APP.notificheAttive(); } catch { return false; } }
+
+function statoStudio() { return S.studio ? (Date.now() >= S.studio.fine ? 'pausa' : 'studio') : null; }
+function salvaStudio() { lsSet(LS_STUDIO, S.studio); }
+function avviaStudio() {
+  audio();
+  if (S.studio) chiudiBlocco();
+  const min = impPausa().ciclo, t = Date.now();
+  S.studio = { id: uid(), inizio: t, fine: t + min * 6e4, min, pausa: CICLI[min] || 10, avvisato: false };
+  salvaStudio();
+  if (APP) { try { APP.studioAvvia(String(S.studio.fine), S.studio.pausa); } catch {} }
+  render();
+  toast(`Buono studio. Pausa attiva alle ${ora(S.studio.fine)}.`);
+}
+function rimandaPausa() {
+  const st = S.studio; if (!st) return;
+  st.fine = Date.now() + 5 * 6e4; st.avvisato = false; salvaStudio();
+  if (APP) { try { APP.studioAvvia(String(st.fine), st.pausa); } catch {} }
+  render(); toast(`Pausa rimandata alle ${ora(st.fine)}.`);
+}
+// Chiude il blocco di studio in corso e lo registra se è durato almeno 5 minuti.
+function chiudiBlocco() {
+  const st = S.studio; if (!st) return;
+  const min = Math.round((Math.min(Date.now(), st.fine) - st.inizio) / 6e4);
+  if (min >= 5) {
+    const d = isoGiorno(new Date(st.inizio)), g = giorno(d);
+    g.studio = g.studio || {}; g.studio[st.id] = { inizio: st.inizio, min };
+    scriviGiorno(d);
+  }
+  S.studio = null; salvaStudio();
+  if (APP) { try { APP.studioFerma(); } catch {} }
+}
+function fermaStudio() { chiudiBlocco(); render(); toast('Timer di studio fermato.'); }
+function tickStudio() {
+  const st = S.studio; if (!st) return;
+  const left = (st.fine - Date.now()) / 1000;
+  document.querySelectorAll('[data-st-tempo]').forEach(el => { el.textContent = mmss(left); });
+  document.querySelectorAll('[data-st-prog]').forEach(el => { el.style.transform = `scaleX(${clamp(1 - left * 1000 / (st.fine - st.inizio), 0, 1)})`; });
+  if (left > 0 || st.avvisato) return;
+  st.avvisato = true; salvaStudio();
+  // Nell'app Android con le notifiche attive suona la notifica; altrimenti suona la pagina.
+  if (!notificheApp()) {
+    beep(784, .25, .3); setTimeout(() => beep(988, .25, .3), 300); setTimeout(() => beep(1175, .45, .3), 600);
+    vibra([400, 150, 400, 150, 400]);
+  }
+  toast(`Alzati: ${st.pausa} minuti di pausa attiva.`);
+  richiediRender();
+}
+
+/* ---------- Vista: Pause ---------- */
+const PERCHE = [
+  { t: 'Glicemia e circolazione', e: 'forte', d: 'Interrompere la seduta ogni 30-60 minuti con qualche minuto di movimento abbassa i picchi di glicemia dopo i pasti, rispetto a restare seduti.' },
+  { t: 'Stanchezza e attenzione', e: 'moderata', d: 'Le micropause riducono la stanchezza e aumentano la vigilanza. Sul rendimento nello studio l\'effetto è piccolo e incerto.' },
+  { t: 'Rigidità e fastidi', e: 'moderata', d: 'Muovere collo, spalle, anche e polsi riduce la rigidità. Non esiste una postura perfetta da tenere: conta cambiarla spesso.' },
+];
+function vPause() {
+  const oggi = isoGiorno(), p = pauseDi(oggi), sett = riepilogoPause(7);
+  return h('div', { class: 'stack' },
+    h('header', { class: 'vh' }, h('p', { class: 'eyebrow' }, 'Studio e mobilità'), h('h1', null, 'Pausa attiva'),
+      h('p', { class: 'lead' }, 'Studi con il timer, ti alzi quando suona e fai qualche minuto di mobilità guidata. Poi riparti.')),
+    cardTimerStudio(),
+    cardImpostaPause(),
+    h('div', { class: 'sec-t' }, h('h2', null, 'Oggi'), h('span', { class: 'small mono' }, `${sett.pause} ${sett.pause === 1 ? 'pausa' : 'pause'} in 7 giorni`)),
+    h('div', { class: 'stats' },
+      stat(p.length, p.length === 1 ? 'pausa attiva' : 'pause attive'),
+      stat(Math.round(p.reduce((a, x) => a + (x.sec || 0), 0) / 60), 'minuti di movimento'),
+      stat(studioDi(oggi), 'minuti di studio'),
+      stat(sett.giorni, 'giorni con pause su 7')),
+    h('div', { class: 'sec-t' }, h('h2', null, 'Perché funziona')),
+    h('section', { class: 'card' }, PERCHE.map(x => h('div', { class: 'ev' },
+      h('span', { class: 't' }, x.t), h('span', { class: 'pill ' + (x.e === 'forte' ? 'good' : 'warn') }, x.e === 'forte' ? 'prove forti' : 'prove moderate'),
+      h('p', { class: 'd' }, x.d)))));
+}
+function cardTimerStudio() {
+  const st = S.studio, imp = impPausa();
+  if (st && Date.now() >= st.fine) {
+    return h('section', { class: 'card due' },
+      h('p', { class: 'eyebrow' }, `Blocco finito alle ${ora(st.fine)}`),
+      h('div', { class: 'stack', style: 'gap:4px' }, h('h2', null, 'Alzati: è ora della pausa'), h('p', { class: 'small' }, `${st.pausa} minuti di mobilità, poi riparti con un nuovo blocco.`)),
+      h('button', { class: 'btn block', type: 'button', id: 'st-pausa', onclick: () => apriPausa(st.pausa) }, `Inizia la pausa · ${st.pausa} min`),
+      h('div', { class: 'row-btns' },
+        h('button', { class: 'btn ghost sm', type: 'button', id: 'st-rimanda', onclick: rimandaPausa }, 'Ancora 5 minuti'),
+        h('button', { class: 'btn ghost sm', type: 'button', id: 'st-basta', onclick: fermaStudio }, 'Basta studio')));
+  }
+  if (st) {
+    return h('section', { class: 'card key' },
+      h('p', { class: 'eyebrow' }, `Studio · ${st.min} minuti dalle ${ora(st.inizio)}`),
+      h('div', { class: 'st-big', 'data-st-tempo': '' }, mmss((st.fine - Date.now()) / 1000)),
+      h('div', { class: 'prog' }, h('i', { 'data-st-prog': '', style: `transform:scaleX(${clamp((Date.now() - st.inizio) / (st.fine - st.inizio), 0, 1)})` })),
+      h('p', { class: 'small', style: 'text-align:center' }, `Pausa attiva di ${st.pausa} minuti alle ${ora(st.fine)}.`),
+      APP && !notificheApp() ? h('p', { class: 'banner warn' }, 'Le notifiche sono bloccate: la pausa suona solo con l\'app aperta. Consentile per OMNI nelle impostazioni del telefono, sezione App.') : null,
+      h('div', { class: 'row-btns' },
+        h('button', { class: 'btn ghost', type: 'button', id: 'st-ora', onclick: () => apriPausa(st.pausa) }, 'Pausa adesso'),
+        h('button', { class: 'btn ghost', type: 'button', id: 'st-ferma', onclick: fermaStudio }, 'Ferma')));
+  }
+  return h('section', { class: 'card key' },
+    h('div', { class: 'stack', style: 'gap:4px' }, h('h2', null, 'Timer di studio'),
+      h('p', { class: 'small' }, APP ? 'Quando il blocco finisce ti arriva una notifica, anche con il telefono bloccato.' : 'Tieni OMNI aperta: quando è ora suona e vibra. Con il telefono bloccato o l\'app chiusa non può avvisarti.')),
+    h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Studio e pausa'),
+      chips('st-ciclo', Object.entries(CICLI).map(([s, m]) => ({ v: +s, l: `${s} + ${m} min` })), imp.ciclo, v => cambiaPausa('ciclo', v))),
+    h('button', { class: 'btn block', type: 'button', id: 'st-via', onclick: avviaStudio }, `Inizia a studiare · ${imp.ciclo} min`));
+}
+function cardImpostaPause() {
+  const imp = impPausa(), d = CICLI[imp.ciclo] || 10, rt = prossimaPausa(d);
+  const focus = chips('pa-focus', Object.entries(FOCUS).map(([v, x]) => ({ v, l: x.l })), imp.focus, v => cambiaPausa('focus', v));
+  focus.classList.add('wrap');
+  return h('section', { class: 'card' },
+    h('div', { class: 'stack', style: 'gap:4px' }, h('h2', null, 'Le pause'), h('p', { class: 'small' }, 'Mobilità attiva, in piedi o a quattro zampe, mai sdraiato. Ogni pausa cambia esercizi: in qualche giorno passi tutto il corpo.')),
+    h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Su cosa lavorare'), focus),
+    h('div', { class: 'field' }, h('span', { class: 'lab' }, `Prossima pausa da ${d} minuti`),
+      h('p', { class: 'small' }, rt.esercizi.map(e => e.n).join(' · '))),
+    h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Pausa adesso, senza timer'),
+      h('div', { class: 'row-btns' }, [5, 10].map(m => h('button', { class: 'btn soft', type: 'button', id: 'pa-ora-' + m, onclick: () => apriPausa(m) }, `${m} minuti`)))));
+}
+function cardStudioOggi() {
+  const st = S.studio; if (!st) return null;
+  if (Date.now() >= st.fine) {
+    return h('section', { class: 'card due' },
+      h('p', { class: 'eyebrow' }, `Blocco di studio finito alle ${ora(st.fine)}`),
+      h('h2', null, 'Alzati: è ora della pausa'),
+      h('button', { class: 'btn block', type: 'button', id: 'oggi-pausa', onclick: () => apriPausa(st.pausa) }, `Inizia la pausa · ${st.pausa} min`));
+  }
+  return h('section', { class: 'card' },
+    h('div', { class: 'ex-top' },
+      h('div', { style: 'min-width:0' }, h('p', { class: 'eyebrow' }, 'Studio in corso'), h('p', { class: 'small' }, `Pausa attiva alle ${ora(st.fine)}`)),
+      h('span', { class: 'st-mini', 'data-st-tempo': '' }, mmss((st.fine - Date.now()) / 1000))),
+    h('button', { class: 'btn ghost sm', type: 'button', id: 'oggi-studio', onclick: () => vai('pause') }, 'Apri il timer'));
+}
+
+/* ---------- Pausa guidata ---------- */
+function apriPausa(durata) {
+  audio();
+  const imp = impPausa(), rt = prossimaPausa(durata);
+  apriOverlay(h('div', { class: 'ov-body' },
+    h('div', { class: 'ov-top' },
+      h('div', null, h('p', { class: 'eyebrow' }, `Pausa attiva · circa ${Math.round(rt.sec / 60)} min`), h('h2', null, FOCUS[imp.focus].l)),
+      h('button', { class: 'btn ghost sm', type: 'button', id: 'pa-chiudi', onclick: () => chiudiOverlay() }, 'Chiudi')),
+    h('section', { class: 'card', style: 'padding-block:4px' }, h('div', { class: 'list' }, rt.esercizi.map(e =>
+      h('div', { class: 'li' }, h('div', { style: 'min-width:0' }, h('div', { class: 't' }, e.n), h('div', { class: 'd' }, ZONE[e.z])),
+        h('span', { class: 'mono small' }, durataEs(e)))))),
+    h('button', { class: 'link', type: 'button', id: 'pa-altri', style: 'align-self:center', onclick: () => { S.ui.mescola = (S.ui.mescola || 0) + 1; apriPausa(durata); } }, 'Altri esercizi'),
+    h('div', { style: 'flex:1' }),
+    h('button', { class: 'btn block', type: 'button', id: 'pa-via', onclick: () => eseguiPausa(rt) }, 'Inizia')));
+}
+function eseguiPausa(rt) {
+  audio(); tieniAcceso(true);
+  const daTimer = !!S.studio;
+  if (S.studio) chiudiBlocco();
+  const fasi = rt.esercizi.flatMap((e, i) => [{ tipo: 'prep', e, i, sec: PREP_PAUSA }, { tipo: 'mob', e, i, sec: e.s }]);
+  const totale = fasi.reduce((a, f) => a + f.sec, 0), n = rt.esercizi.length;
+  let j = 0, fineFase = 0, ferma = null, bip = null, lato = 0, mosso = 0, int = null, chiuso = false;
+  const elM1 = h('span'), elM2 = h('span'), elZ = h('p', { class: 'mob-z' }), elN = h('h2', { class: 'mob-n' });
+  const elLato = h('span', { class: 'pill mob-lato' }), elT = h('div', { class: 'mob-t' }), elC = h('p', { class: 'mob-c' }), elProg = h('i');
+  const box = h('div', { class: 'tm' }, h('div', { class: 'meta' }, elM1, elM2), elZ, elN, elLato, elT, elC, h('div', { class: 'prog' }, elProg));
+  const elNext = h('p', { class: 'small', style: 'text-align:center' });
+  const restante = () => (ferma != null ? ferma : fineFase - performance.now()) / 1000;
+  const bPausa = h('button', { class: 'btn ghost', type: 'button', id: 'pa-pausa', onclick: () => {
+    if (ferma == null) { ferma = fineFase - performance.now(); bPausa.textContent = 'Riprendi'; }
+    else { fineFase = performance.now() + ferma; ferma = null; bPausa.textContent = 'Pausa'; }
+    disegna();
+  } }, 'Pausa');
+  function disegna() {
+    const f = fasi[j], left = restante();
+    const passato = fasi.slice(0, j).reduce((a, x) => a + x.sec, 0) + (f.sec - Math.max(0, left));
+    box.dataset.t = f.tipo;
+    elM1.textContent = `Esercizio ${f.i + 1} di ${n}`;
+    elM2.textContent = `restano ${mmss(totale - passato)}`;
+    elZ.textContent = f.tipo === 'prep' ? 'Preparati · ' + ZONE[f.e.z] : ZONE[f.e.z];
+    elN.textContent = f.e.n;
+    elC.textContent = f.e.c;
+    elT.textContent = mmss(left);
+    elLato.style.visibility = f.e.lati ? 'visible' : 'hidden';
+    elLato.textContent = f.tipo === 'prep' ? `${durataEs(f.e)}, un lato alla volta` : lato ? 'Secondo lato' : 'Primo lato';
+    elLato.className = 'pill mob-lato ' + (f.tipo === 'mob' && lato ? 'warn' : 'acc');
+    elProg.style.transform = `scaleX(${clamp(passato / totale, 0, 1)})`;
+    const nx = rt.esercizi[f.i + 1];
+    elNext.textContent = ferma != null ? 'In pausa' : nx ? `Poi: ${nx.n} · ${durataEs(nx)}` : 'Ultimo esercizio';
+  }
+  // Conta il movimento fatto nella fase che si sta lasciando.
+  function esci() { const f = fasi[j]; if (f && f.tipo === 'mob') mosso += clamp(f.sec - Math.max(0, restante()), 0, f.sec); }
+  function entra(idx) {
+    j = idx;
+    if (j >= fasi.length) return finito();
+    fineFase = performance.now() + fasi[j].sec * 1000; bip = null; lato = 0;
+    if (fasi[j].tipo === 'mob') { beep(1046, .3, .28); vibra([250]); }
+    else if (j) { beep(660, .18, .18); }
+    disegna();
+  }
+  function tick() {
+    if (ferma != null) return;
+    const f = fasi[j], left = restante();
+    if (left <= 0) { esci(); entra(j + 1); return; }
+    if (f.tipo === 'mob' && f.e.lati && !lato && left <= f.sec / 2) { lato = 1; beep(784, .3, .28); vibra([150, 90, 150]); }
+    const s = Math.ceil(left);
+    if (f.tipo === 'prep' && s <= 3 && s !== bip) { bip = s; beep(880, .08, .2); }
+    disegna();
+  }
+  function finito() {
+    chiuso = true; clearInterval(int); int = null;
+    beep(1175, .2, .3); setTimeout(() => beep(1397, .35, .3), 240); vibra([300, 120, 300]);
+    risultatoPausa(rt, mosso, daTimer);
+  }
+  apriOverlay(h('div', { class: 'ov-body' },
+    h('div', { class: 'ov-top' }, h('div', null, h('p', { class: 'eyebrow' }, 'Pausa attiva'), h('h2', null, `${rt.durata} minuti di mobilità`)),
+      h('button', { class: 'btn ghost sm', type: 'button', id: 'pa-chiudi', onclick: () => chiudiOverlay() }, 'Chiudi')),
+    box, elNext,
+    h('div', { class: 'row-btns' }, bPausa,
+      h('button', { class: 'btn ghost', type: 'button', id: 'pa-salta', onclick: () => { esci(); ferma = null; bPausa.textContent = 'Pausa'; entra(j + 1); } }, 'Salta'))),
+  () => {
+    // Chiusa prima della fine: si registra solo se c'è stato almeno un minuto di movimento.
+    if (chiuso) return;
+    chiuso = true; clearInterval(int); esci();
+    if (mosso >= 60) { registraPausa(rt, mosso, false); toast(`Pausa registrata: ${mmss(mosso)} di movimento.`); }
+  });
+  entra(0);
+  int = setInterval(tick, 200);
+}
+function registraPausa(rt, sec, completa) {
+  const d = isoGiorno(), g = giorno(d);
+  g.pause = g.pause || {};
+  g.pause[uid()] = { ts: Date.now(), sec: Math.round(sec), min: rt.durata, focus: rt.focus, esercizi: rt.esercizi.map(e => e.k), completa };
+  S.ui.mescola = 0;
+  scriviGiorno(d);
+}
+function risultatoPausa(rt, mosso, daTimer) {
+  if (mosso < 30) { chiudiOverlay(); toast('Pausa saltata: non registrata.'); return; }
+  const previsto = rt.esercizi.reduce((a, e) => a + e.s, 0);
+  registraPausa(rt, mosso, mosso >= previsto * .6);
+  const n = pauseDi(isoGiorno()).length, ciclo = impPausa().ciclo;
+  apriOverlay(h('div', { class: 'ov-body' },
+    h('div', { class: 'res' }, h('p', { class: 'eyebrow' }, 'Pausa attiva'), h('div', { class: 'phase' }, 'Fatto'),
+      h('p', { class: 'small' }, `${mmss(mosso)} di movimento. Oggi: ${n === 1 ? '1 pausa' : n + ' pause'}.`)),
+    h('div', { style: 'flex:1' }),
+    h('div', { class: 'stack', style: 'gap:8px' },
+      h('button', { class: 'btn block' + (daTimer ? '' : ' ghost'), type: 'button', id: 'pa-studia', onclick: () => { chiudiOverlay(true); avviaStudio(); } }, `${daTimer ? 'Riprendi' : 'Inizia'} a studiare · ${ciclo} min`),
+      h('button', { class: 'btn block' + (daTimer ? ' ghost' : ''), type: 'button', id: 'pa-fine', onclick: () => chiudiOverlay() }, 'Chiudi'))));
+}
+
+/* ---------- Vista: Progressi ---------- */
+function vProgressi() {
+  const ss = tutteSessioni();
+  const mese = isoGiorno().slice(0, 7);
+  const labTot = Object.values(S.giorni).reduce((a, g) => a + Object.values(g.test || {}).filter(t => LAB[t.k]).length, 0);
+  const pauseMese = Object.values(S.giorni).filter(g => g.data && g.data.startsWith(mese)).reduce((a, g) => a + Object.keys(g.pause || {}).length, 0);
+  return h('div', { class: 'stack' },
+    h('header', { class: 'vh' }, h('p', { class: 'eyebrow' }, 'Dati e misure'), h('h1', null, 'Progressi')),
+    h('div', { class: 'stats' },
+      stat(ss.length, 'sessioni totali'), stat(ss.filter(s => s.data.startsWith(mese)).length, 'sessioni questo mese'),
+      stat(labTot, 'prove di laboratorio'), stat(pauseMese, 'pause attive questo mese')),
+    h('section', { class: 'card' }, h('div', { class: 'sec-t', style: 'padding-top:0' }, h('h2', null, 'Sessioni per settimana'), h('span', { class: 'small' }, `obiettivo ${S.profilo.settimana}`)), graficoSettimane(ss)),
+    h('div', { class: 'sec-t' }, h('h2', null, 'Pause attive'), h('span', { class: 'small' }, 'ultimi 7 giorni')),
+    (() => { const r = riepilogoPause(7); return h('div', { class: 'stats' },
+      stat(r.pause, r.pause === 1 ? 'pausa attiva' : 'pause attive'), stat(Math.round(r.sec / 60), 'minuti di movimento'),
+      stat(num(r.studio / 60, 1), 'ore di studio col timer'), stat(r.giorni, 'giorni con pause')); })(),
+    h('div', { class: 'sec-t' }, h('h2', null, 'Test fisici'), h('span', { class: 'small' }, 'ogni 4-6 settimane')),
+    h('section', { class: 'card', style: 'padding-block:4px' }, h('div', { class: 'list' }, Object.keys(TEST_FISICI).map(rigaTestFisico))),
+    h('div', { class: 'sec-t' }, h('h2', null, 'Scale di forza')),
+    h('section', { class: 'card', style: 'padding-block:4px' }, h('div', { class: 'list' }, Object.keys(SCALE).map(k => {
+      const sc = SCALE[k], l = S.profilo.livelli[k] ?? 0;
+      return h('div', { class: 'li' }, h('div', { style: 'min-width:0' }, h('div', { class: 'd' }, sc.nome), h('div', { class: 't' }, sc.livelli[l].n)),
+        h('div', { class: 'r', style: 'display:flex;flex-direction:column;align-items:flex-end;gap:4px' }, h('span', { class: 'mono small' }, `L${l + 1}/${sc.livelli.length}`), pips(l, sc.livelli.length)));
+    }))),
+    h('div', { class: 'sec-t' }, h('h2', null, 'Mente e sensi')),
+    h('section', { class: 'card', style: 'padding-block:4px' }, h('div', { class: 'list' }, Object.entries(LAB).map(([k, t]) => {
+      const st = storico(k), u = st[st.length - 1], best = migliore(st, t.meglio);
+      return h('div', { class: 'li' }, h('div', { style: 'min-width:0' }, h('div', { class: 't' }, t.nome),
+        h('div', { class: 'd mono' }, u ? `ultimo ${fmt(u.v, t.unita)} · migliore ${fmt(best.v, t.unita)} · ${st.length} prove` : 'nessuna prova')),
+        st.length ? spark(st.slice(-20).map(x => x.v)) : null);
+    }))),
+    h('div', { class: 'sec-t' }, h('h2', null, 'Ultime sessioni')),
+    ss.length ? h('section', { class: 'card', style: 'padding-block:4px' }, h('div', { class: 'list' }, ss.slice(-10).reverse().map(s =>
+      h('div', { class: 'li' }, h('div', { style: 'min-width:0' }, h('div', { class: 't' }, `${nomeSessione(s.k)} · ${dataBreve(daIso(s.data))}`),
+        h('div', { class: 'd' }, (s.esercizi || []).filter(e => SCALE[e.k] && e.serie.length).map(e => `${SCALE[e.k].breve} ${e.serie.join('/')}`).join(' · '))),
+        h('div', { style: 'display:flex;flex-direction:column;align-items:flex-end;gap:4px' }, h('span', { class: 'mono small' }, s.min + ' min'), s.salite && s.salite.length ? h('span', { class: 'pill good' }, '+' + s.salite.length + ' livello') : null)))))
+      : h('p', { class: 'small' }, 'Le sessioni completate compaiono qui.'),
+    h('div', { class: 'sec-t' }, h('h2', null, 'Impostazioni')),
+    h('section', { class: 'card' },
+      h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Allenamenti a settimana'),
+        chips('imp-sett', [{ v: 2, l: '2' }, { v: 3, l: '3' }], S.profilo.settimana, v => { S.profilo.settimana = v; scriviProfilo(); render(); })),
+      APP ? campoPromemoria() : null,
+      h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Dati'),
+        h('p', { class: 'small' }, {
+          db: 'Salvati nel tuo account claude.ai e visibili solo a te. Li vedi da telefono e computer.',
+          locale: 'Salvati solo in questo browser. Apri l\'app da claude.ai con il tuo account per sincronizzarli.',
+          app: 'Salvati in questo telefono. Esporta un backup ogni tanto: se disinstalli l\'app i dati si cancellano.',
+          carico: 'Collegamento in corso.' }[S.modo]),
+        S.ui.importa ? confermaImporta() : h('div', { class: 'row-btns' },
+          S.dl || APP || PWA ? h('button', { class: 'btn ghost', type: 'button', id: 'imp-backup', onclick: esporta }, 'Esporta backup') : null,
+          h('button', { class: 'btn ghost', type: 'button', id: 'imp-importa', onclick: () => $('#imp-file').click() }, 'Importa backup')),
+        h('input', { type: 'file', id: 'imp-file', accept: 'application/json,.json', hidden: true, onchange: leggiBackup }))));
+}
+function campoPromemoria() {
+  let pr = { attivo: false, ora: '07:30', permesso: true };
+  try { pr = { ...pr, ...JSON.parse(APP.statoPromemoria()) }; } catch {}
+  const imposta = (attivo, ora) => {
+    const [hh, mm] = String(ora || '07:30').split(':').map(Number);
+    try { APP.promemoria(!!attivo, hh || 0, mm || 0); } catch {}
+    render();
+    if (attivo) toast(`Promemoria ogni giorno alle ${ora}.`);
+  };
+  return h('div', { class: 'field' },
+    h('span', { class: 'lab' }, 'Promemoria giornaliero'),
+    chips('imp-prom', [{ v: true, l: 'Attivo' }, { v: false, l: 'Spento' }], !!pr.attivo, v => imposta(v, pr.ora)),
+    h('label', { for: 'imp-ora', class: 'small' }, 'Ora del promemoria'),
+    h('input', { class: 'inp', id: 'imp-ora', type: 'time', value: pr.ora, onchange: e => imposta(pr.attivo, e.target.value) }),
+    pr.attivo && !pr.permesso ? h('p', { class: 'banner warn' }, 'Le notifiche sono bloccate. Consentile per OMNI nelle impostazioni del telefono, sezione App.') : null);
+}
+function leggiBackup(e) {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!d || typeof d.giorni !== 'object' || !d.profilo) throw new Error('formato');
+      S.ui.importa = { dati: d, n: Object.keys(d.giorni).length, quando: d.esportato ? dataBreve(new Date(d.esportato)) : null };
+      render();
+    } catch { toast('Questo file non è un backup di OMNI.'); }
+  };
+  r.onerror = () => toast('Impossibile leggere il file.');
+  r.readAsText(f);
+}
+function confermaImporta() {
+  const { n, quando } = S.ui.importa;
+  return h('div', { class: 'banner info stack', style: 'gap:10px' },
+    h('p', null, `Backup ${quando ? 'del ' + quando + ' ' : ''}con ${n === 1 ? '1 giorno' : n + ' giorni'} di dati. I giorni del backup sostituiscono quelli con la stessa data, gli altri restano.`),
+    h('div', { class: 'row-btns' },
+      h('button', { class: 'btn sm', type: 'button', id: 'imp-conferma', onclick: importa }, 'Importa'),
+      h('button', { class: 'btn ghost sm', type: 'button', id: 'imp-annulla', onclick: () => { S.ui.importa = null; render(); } }, 'Annulla')));
+}
+async function importa() {
+  const { dati, n } = S.ui.importa;
+  S.ui.importa = null;
+  for (const [d, g] of Object.entries(dati.giorni)) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && g && typeof g === 'object') S.giorni[d] = { ...g, data: d };
+  S.profilo = normalizzaProfilo(dati.profilo);
+  render();
+  if (S.modo === 'db') { for (const d of Object.keys(dati.giorni)) if (S.giorni[d]) await scriviGiorno(d); await scriviProfilo(); }
+  else salvaLocale();
+  toast(`Backup importato: ${n === 1 ? '1 giorno' : n + ' giorni'}.`);
+}
+function stat(v, l) { return h('div', { class: 'stat' }, h('span', { class: 'v' }, v), h('span', { class: 'l' }, l)); }
+function graficoSettimane(ss) {
+  const W = 320, H = 128, pad = 22, n = 8, lun = lunedi();
+  const sett = [...Array(n)].map((_, i) => { const d = new Date(lun); d.setDate(lun.getDate() - (n - 1 - i) * 7); const da = isoGiorno(d); const e = new Date(d); e.setDate(d.getDate() + 7); const a = isoGiorno(e); return { d, c: ss.filter(s => s.data >= da && s.data < a).length }; });
+  const max = Math.max(S.profilo.settimana + 1, ...sett.map(s => s.c));
+  const ch = H - pad - 14, bw = (W - 8) / n;
+  const y = v => 14 + ch - v / max * ch;
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sessioni per settimana nelle ultime ${n} settimane">`;
+  s += `<line class="grid" x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}"/>`;
+  s += `<line class="goal" x1="0" x2="${W}" y1="${y(S.profilo.settimana)}" y2="${y(S.profilo.settimana)}"/>`;
+  sett.forEach((w, i) => {
+    const x = 4 + i * bw + bw * .2, bwi = bw * .6, yy = y(w.c);
+    if (w.c) s += `<rect class="bar${i === n - 1 ? ' cur' : ''}" x="${x.toFixed(1)}" y="${yy.toFixed(1)}" width="${bwi.toFixed(1)}" height="${(y(0) - yy).toFixed(1)}" rx="3"/>`;
+    s += `<text class="v" x="${(x + bwi / 2).toFixed(1)}" y="${(w.c ? yy - 4 : y(0) - 4).toFixed(1)}" text-anchor="middle">${w.c}</text>`;
+    s += `<text x="${(x + bwi / 2).toFixed(1)}" y="${H - 4}" text-anchor="middle">${w.d.getDate()}/${w.d.getMonth() + 1}</text>`;
+  });
+  return svg(s + '</svg>');
+}
+function rigaTestFisico(k) {
+  const t = TEST_FISICI[k], st = storico(k), u = st[st.length - 1], best = migliore(st, t.meglio);
+  const aperto = S.ui.registra === k;
+  const riga = h('div', { class: 'li', style: 'grid-template-columns:minmax(0,1fr) auto' },
+    h('div', { style: 'min-width:0' }, h('div', { class: 't' }, t.nome),
+      h('div', { class: 'd mono' }, u ? `ultimo ${fmt(u.v, t.unita)} · migliore ${fmt(best.v, t.unita)}` : 'da misurare')),
+    h('div', { style: 'display:flex;align-items:center;gap:10px' }, st.length > 1 ? spark(st.map(x => x.v), 72, 28) : null,
+      aperto ? null : h('button', { class: 'btn soft sm', type: 'button', id: 'tf-apri-' + k, onclick: () => { S.ui.registra = k; render(); const el = document.getElementById('tf-' + k); if (el) el.focus(); } }, 'Registra')));
+  if (!aperto) return riga;
+  const salva = () => {
+    const el = document.getElementById('tf-' + k);
+    const v = parseFloat(String(el.value).replace(',', '.'));
+    const max = t.unita === '/10' ? 10 : 100000;
+    if (!Number.isFinite(v) || v < 0 || v > max) { toast(t.unita === '/10' ? 'Inserisci un punteggio tra 0 e 10.' : 'Inserisci un numero valido.'); el.focus(); return; }
+    const r = aggiungiTest(k, v, {});
+    S.ui.registra = null; render();
+    toast(`${t.nome}: ${fmt(v, t.unita)} salvato.`, { l: 'Annulla', fn: () => rimuoviTest(r.d, r.id) });
+  };
+  return h('div', null, riga,
+    h('div', { class: 'stack', style: 'gap:10px;padding-bottom:14px' },
+      h('p', { class: 'small' }, t.come),
+      h('div', { class: 'field' }, h('label', { for: 'tf-' + k }, `Risultato (${t.unita === '/10' ? 'punti su 10' : t.unita})`),
+        h('input', { class: 'inp', id: 'tf-' + k, type: 'text', inputmode: 'decimal', autocomplete: 'off', onkeydown: e => { if (e.key === 'Enter') salva(); } })),
+      h('div', { class: 'row-btns' },
+        h('button', { class: 'btn sm', type: 'button', id: 'tf-salva-' + k, onclick: salva }, 'Salva'),
+        h('button', { class: 'btn ghost sm', type: 'button', id: 'tf-annulla-' + k, onclick: () => { S.ui.registra = null; render(); } }, 'Annulla'))));
+}
+async function esporta() {
+  const data = JSON.stringify({ app: 'Protocollo OMNI', formato: 1, esportato: new Date().toISOString(), profilo: S.profilo, giorni: S.giorni }, null, 2);
+  if (APP) {
+    let r = 'errore';
+    try { r = APP.salvaBackup(`omni-backup-${isoGiorno()}.json`, data); } catch {}
+    toast(r === 'ok' ? 'Backup salvato nella cartella Download.' : 'Backup non salvato. Riprova.');
+    return;
+  }
+  if (PWA) {
+    try {
+      const a = h('a', { href: URL.createObjectURL(new Blob([data], { type: 'application/json' })), download: `omni-backup-${isoGiorno()}.json` });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast('Backup salvato nella cartella Download.');
+    } catch { toast('Backup non salvato. Riprova.'); }
+    return;
+  }
+  if (!S.dl) return;
+  try { await S.dl.save({ filename: `omni-backup-${isoGiorno()}.json`, data }); toast('Backup salvato.'); }
+  catch (e) { if (e && e.code === 'declined') return; toast('Backup non salvato. Riprova tra poco.'); }
+}
+
+/* ---------- Avvio ---------- */
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => vai(b.dataset.v)));
+$('#stato').addEventListener('click', () => toast({
+  carico: 'Collegamento ai dati in corso.',
+  db: 'I dati sono salvati nel tuo account e sincronizzati tra i dispositivi.',
+  locale: 'Senza account collegato i dati restano solo in questo browser.',
+  app: 'I dati sono salvati nel telefono. Esporta un backup ogni tanto da Progressi.' }[S.modo]));
+
+function modoLocale() {
+  let d = null;
+  if (APP) { try { const t = APP.leggiDati(); d = t ? JSON.parse(t) : null; } catch { d = null; } }
+  else d = lsGet(LS_DATI);
+  if (d) { S.giorni = d.giorni || {}; S.profilo = normalizzaProfilo(d.profilo); }
+  S.modo = APP || PWA ? 'app' : 'locale';
+  // Chiede al browser di non cancellare i dati dell'app web quando lo spazio scarseggia.
+  if (PWA && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+// Usate dall'app Android: tasto indietro e aggiornamento dopo un permesso
+window.omniIndietro = () => {
+  if (!$('#overlay').hidden) { chiudiOverlay(); return true; }
+  if (S.vista !== 'oggi') { vai('oggi'); return true; }
+  return false;
+};
+window.omniAggiorna = () => render();
+window.omniApri = v => { if (VISTE[v]) vai(v); };
+setInterval(tickStudio, 1000);
+async function avvia() {
+  const b = lsGet(LS_BOZZA);
+  if (b && b.k && SESSIONI[b.k] && Date.now() - (b.salvata || 0) < 12 * 3600e3) { delete b.salvata; S.sessione = b; S.vista = 'allena'; }
+  // Timer di studio rimasto aperto: se la pausa è in attesa da più di 3 ore lo si lascia cadere senza registrarlo.
+  const st = lsGet(LS_STUDIO);
+  if (st && st.fine && st.inizio) {
+    if (Date.now() - st.fine > 3 * 3600e3) { lsSet(LS_STUDIO, null); if (APP) { try { APP.studioFerma(); } catch {} } }
+    else { S.studio = st; if (Date.now() >= st.fine && !S.sessione) S.vista = 'pause'; }
+  }
+  render();
+  if (APP) { modoLocale(); risolviPronto(); render(); return; }
+  const usa = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
+  const [db, user, dl] = await Promise.all([usa('db'), usa('user'), usa('downloads')]);
+  S.dl = dl;
+  let proprietario = true;
+  if (user) { try { proprietario = await user.isOwner(); } catch { proprietario = true; } }
+  if (db && proprietario) {
+    S.db = db; S.modo = 'db';
+    let primo = { g: false, p: false };
+    db.collection('giorni').onSnapshot(snap => {
+      const m = {};
+      for (const d of snap.docs) if (d.exists) m[d.id] = clone(d.data());
+      S.giorni = m; primo.g = true; richiediRender();
+    }, () => { toast('Collegamento ai dati interrotto. Ricarica la pagina.'); });
+    db.doc('profilo/stato').onSnapshot(snap => {
+      if (snap.exists) S.profilo = normalizzaProfilo(clone(snap.data()));
+      primo.p = true; richiediRender();
+    }, () => {});
+  } else {
+    modoLocale();
+  }
+  risolviPronto();
+  richiediRender();
+}
+avvia();
+</script>
+<script>if('serviceWorker' in navigator && location.protocol === 'https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script></body></html>
