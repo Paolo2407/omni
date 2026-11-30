@@ -75,6 +75,7 @@ p{margin:0}
 .banner.warn{background:var(--warn-soft);color:var(--ink)}
 .banner.good{background:var(--good-soft);color:var(--ink)}
 .banner.info{background:var(--accent-soft);color:var(--ink)}
+.istr{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}
 
 /* Pulsanti */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:11px;padding:12px 16px;font-weight:700;font-size:15px;background:var(--accent);color:var(--on-accent);min-height:46px;text-align:center}
@@ -966,6 +967,20 @@ const S = { vista: 'oggi', modo: 'carico', db: null, dl: null, giorni: {}, profi
 const APP = window.OmniAndroid || null;
 // App web installabile (GitHub Pages): la pagina pubblicata ha il manifest, quella su claude.ai no.
 const PWA = !APP && !!document.querySelector('link[rel="manifest"]');
+// Installazione dell'app web: quando può installarla, Chrome lo segnala con beforeinstallprompt
+// e la pagina mostra il proprio pulsante; altrimenti mostra come farlo dal menu di Chrome.
+const LS_INSTALLA = 'omni-installa-nascosta';
+let richiestaInstalla = null;
+const installata = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+if (PWA) {
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); richiestaInstalla = e; richiediRender(); });
+  window.addEventListener('appinstalled', () => {
+    richiestaInstalla = null;
+    lsSet(LS_INSTALLA, Date.now() + 3650 * 864e5);
+    toast('OMNI installata: la trovi tra le app del telefono.');
+    richiediRender();
+  });
+}
 const LS_DATI = 'omni-dati-v1', LS_BOZZA = 'omni-sessione-v1', LS_STUDIO = 'omni-studio-v1';
 // Profili dei programmi precedenti (A-B-C): si passa all'allenamento completo unico, 2 volte a settimana.
 function normalizzaProfilo(p) {
@@ -1175,11 +1190,46 @@ function vOggi() {
   const g = S.giorni[isoGiorno()] || {};
   return h('div', { class: 'stack' },
     h('header', { class: 'vh' }, h('p', { class: 'eyebrow' }, dataLunga(new Date())), h('h1', null, 'Oggi')),
+    cardInstalla(),
     cardStudioOggi(),
     S.sessione ? cardInCorso() : cardProssima(g),
     cardTestFisici(),
     cardLabOggi(g),
     cardSettimana());
+}
+
+async function installa() {
+  const r = richiestaInstalla;
+  if (!r) return;
+  richiestaInstalla = null;
+  try {
+    r.prompt();
+    const { outcome } = await r.userChoice;
+    if (outcome !== 'accepted') toast('Installazione annullata. Puoi farla anche dal menu ⋮ di Chrome.');
+  } catch { toast('Installazione non riuscita: usa il menu ⋮ di Chrome, voce Installa app.'); }
+  render();
+}
+async function copiaLink() {
+  const url = location.origin + location.pathname;
+  try { await navigator.clipboard.writeText(url); toast('Link copiato: incollalo nella barra di Chrome.'); }
+  catch { toast('Copia questo link in Chrome: ' + url); }
+}
+function contenutoInstalla(pref) {
+  if (richiestaInstalla) return h('button', { class: 'btn block', type: 'button', id: pref + '-installa', onclick: installa }, 'Installa l\'app');
+  return h('div', { class: 'stack', style: 'gap:10px' },
+    h('ol', { class: 'istr' },
+      h('li', null, 'Se la pagina è aperta dentro un\'altra app (Claude, WhatsApp, Telegram), tocca ⋮ e scegli ', h('b', null, 'Apri in Chrome'), '.'),
+      h('li', null, 'In Chrome tocca ⋮ in alto a destra e scegli ', h('b', null, 'Installa app'), ' oppure ', h('b', null, 'Aggiungi a schermata Home'), '.')),
+    h('button', { class: 'btn ghost sm', type: 'button', id: pref + '-copia', style: 'align-self:flex-start', onclick: copiaLink }, 'Copia il link'));
+}
+function cardInstalla() {
+  if (!PWA || installata()) return null;
+  if (Date.now() < +(lsGet(LS_INSTALLA) || 0)) return null;
+  return h('section', { class: 'card' },
+    h('div', { class: 'stack', style: 'gap:4px' }, h('h2', null, 'Installa OMNI sul telefono'),
+      h('p', { class: 'small' }, 'Avrai l\'icona tra le app, si apre a schermo intero e funziona anche senza internet.')),
+    contenutoInstalla('oggi'),
+    h('button', { class: 'link', type: 'button', id: 'oggi-installa-dopo', style: 'align-self:flex-start', onclick: () => { lsSet(LS_INSTALLA, Date.now() + 30 * 864e5); render(); } }, 'Non ora'));
 }
 
 function ultimoCheckin() {
@@ -2225,6 +2275,9 @@ function vProgressi() {
       h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Allenamenti a settimana'),
         chips('imp-sett', [{ v: 2, l: '2' }, { v: 3, l: '3' }], S.profilo.settimana, v => { S.profilo.settimana = v; scriviProfilo(); render(); })),
       APP ? campoPromemoria() : null,
+      PWA && !installata() ? h('div', { class: 'field' }, h('span', { class: 'lab' }, 'App'),
+        h('p', { class: 'small' }, 'Installala per averla tra le app del telefono, anche senza internet.'),
+        contenutoInstalla('imp')) : null,
       h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Dati'),
         h('p', { class: 'small' }, {
           db: 'Salvati nel tuo account claude.ai e visibili solo a te. Li vedi da telefono e computer.',
