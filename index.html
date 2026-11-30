@@ -173,6 +173,14 @@ p{margin:0}
 .set label{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .set input{width:100%;height:52px;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;text-align:center;font-family:var(--f-mono);font-size:22px;font-weight:600}
 .set input.top{border-color:var(--good);background:var(--good-soft)}
+.diff3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.diff3 button{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:52px;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:6px 4px;font-size:12px;color:var(--muted)}
+.diff3 button b{font-family:var(--f-mono);font-size:17px;color:var(--ink)}
+.diff3 button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.diff3 button[aria-pressed="true"] b{color:var(--surface)}
+.sin-riga{display:flex;flex-direction:column;gap:4px;padding:10px 0}
+.sin-t{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.sin-t .t{font-weight:650}
 .tog{display:flex;gap:6px;flex-wrap:wrap}
 .tog button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);font-family:var(--f-mono);font-weight:600}
 .tog button[aria-pressed="true"]{background:var(--good);border-color:var(--good);color:var(--surface)}
@@ -189,7 +197,7 @@ p{margin:0}
 
 /* Navigazione */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
-.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:var(--nav-h)}
+.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:var(--nav-h)}
 .tabs button{position:relative;min-width:0;padding:0 2px;background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-stretch:92%;font-weight:600;color:var(--muted)}
 .tabs .ind{position:absolute;top:9px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--surface)}
 .tabs .ind.due{background:var(--signal)}
@@ -333,7 +341,6 @@ p{margin:0}
     <button type="button" id="tab-oggi" data-v="oggi"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Oggi</span></button>
     <button type="button" id="tab-allena" data-v="allena"><svg viewBox="0 0 24 24"><path d="M3 5h18M7 5v4M17 5v4"/><circle cx="12" cy="10" r="2"/><path d="M8 9l4 4 4-4M12 13v4l-3 4M12 17l3 4"/></svg><span>Allenamento</span></button>
     <button type="button" id="tab-pause" data-v="pause"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="M6.5 3.5L12 9l5.5-5.5M12 9v5.5M12 14.5L8.5 21M12 14.5l3.5 6.5"/></svg><span>Pause</span><i class="ind" hidden></i></button>
-    <button type="button" id="tab-lab" data-v="lab"><svg viewBox="0 0 24 24"><path d="M9.5 3h5M10.5 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4A1.5 1.5 0 0 0 19 19l-5.5-10V3"/><path d="M7.5 15h9"/></svg><span>Laboratorio</span></button>
     <button type="button" id="tab-prog" data-v="prog"><svg viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="M5 16l4.5-5 3.5 3 6-7"/><path d="M15 7h4v4"/></svg><span>Progressi</span></button>
   </div>
 </nav>
@@ -378,7 +385,7 @@ const ICO_OK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stro
 
 /* ---------- Programma ---------- */
 const SCALE = {
-  spinta: { breve: 'Spinta', nome: 'Spinta orizzontale', tipo: 'rip', range: [5, 10], livelli: [
+  spinta: { breve: 'Spinta', nome: 'Spinta orizzontale', tipo: 'rip', rip: [5, 8, 12], livelli: [
     { n: 'Piegamenti con mani rialzate', c: 'Mani su una sedia o un tavolo, corpo in linea dalla testa ai talloni.' },
     { n: 'Piegamenti', c: 'Gomiti a 45° dal busto, petto a un pugno da terra.' },
     { n: 'Piegamenti a diamante', c: 'Mani vicine sotto lo sterno, gomiti stretti.' },
@@ -387,13 +394,13 @@ const SCALE = {
     { n: 'Pseudo planche push-up', c: 'Mani all\'altezza dei fianchi, spalle oltre le mani.' },
     { n: 'Piegamenti a un braccio, mano rialzata', c: 'Mano su un rialzo, piedi larghi. Ripetizioni per lato.' },
     { n: 'Piegamenti a un braccio', c: 'Piedi larghi, anche ferme. Ripetizioni per lato.' } ] },
-  verticale: { breve: 'Verticale', nome: 'Spinta verticale', tipo: 'rip', range: [5, 10], livelli: [
+  verticale: { breve: 'Verticale', nome: 'Spinta verticale', tipo: 'rip', rip: [4, 6, 9], livelli: [
     { n: 'Pike push-up', c: 'Anche alte, la testa scende davanti alle mani.' },
     { n: 'Pike push-up con piedi rialzati', c: 'Piedi su una sedia, busto quasi verticale.' },
     { n: 'Verticale al muro, discese parziali', c: 'Pancia verso il muro, scendi a metà e risali.' },
     { n: 'Piegamenti in verticale al muro', c: 'Testa che sfiora il pavimento con controllo, spinta completa.' },
     { n: 'Piegamenti in verticale con deficit', c: 'Mani su due rialzi, la testa scende sotto il livello delle mani.' } ] },
-  trazioni: { breve: 'Trazioni', nome: 'Trazioni', tipo: 'rip', range: [4, 10], livelli: [
+  trazioni: { breve: 'Trazioni', nome: 'Trazioni', tipo: 'rip', rip: [3, 5, 8], livelli: [
     { n: 'Trazioni negative', c: 'Sali con un salto e scendi in 5 secondi.' },
     { n: 'Trazioni presa supina', c: 'Palmi verso di te, mento sopra la sbarra, braccia tese in basso.' },
     { n: 'Trazioni presa prona', c: 'Palmi in avanti, parti da braccia completamente tese.' },
@@ -402,50 +409,64 @@ const SCALE = {
     { n: 'Trazioni typewriter', c: 'In alto scorri da una mano all\'altra senza scendere.' },
     { n: 'Negative a un braccio', c: 'Parti in alto e scendi con un braccio in 5 secondi.' },
     { n: 'Trazione a un braccio', c: 'L\'altra mano non tocca nulla.' } ] },
-  gambe: { breve: 'Gambe', nome: 'Gambe', tipo: 'rip', range: [6, 12], livelli: [
+  gambe: { breve: 'Gambe', nome: 'Gambe', tipo: 'rip', rip: [6, 9, 12], livelli: [
     { n: 'Squat a corpo libero', c: 'Anche sotto le ginocchia, talloni a terra, petto alto.' },
     { n: 'Affondi bulgari', c: 'Piede dietro su una sedia. Ripetizioni per gamba.' },
     { n: 'Pistol squat su sedia', c: 'Su una gamba, scendi a sederti piano e risali. Per gamba.' },
     { n: 'Shrimp squat', c: 'Afferra il piede dietro, il ginocchio sfiora il pavimento. Per gamba.' },
     { n: 'Pistol squat', c: 'Gamba libera tesa avanti, scendi fino in fondo. Per gamba.' },
     { n: 'Pistol squat con pausa', c: '3 secondi fermo in basso, poi risali. Per gamba.' } ] },
-  posteriore: { breve: 'Posteriore', nome: 'Catena posteriore', tipo: 'rip', range: [6, 12], livelli: [
+  posteriore: { breve: 'Posteriore', nome: 'Catena posteriore', tipo: 'rip', rip: [6, 9, 12], livelli: [
     { n: 'Good morning a corpo libero', c: 'Mani dietro la testa, ginocchia morbide: anche indietro a schiena piatta fino a sentire i femorali, poi risali stringendo i glutei.' },
     { n: 'Stacco a una gamba con appoggio', c: 'Due dita al muro per l\'equilibrio. Schiena piatta, la gamba dietro sale insieme al busto. Per gamba.' },
     { n: 'Stacco a una gamba', c: 'Senza appoggio, lento, bacino dritto. Tocca terra con le dita e risali. Per gamba.' },
     { n: 'Nordic curl negativo', c: 'Piedi bloccati sotto un mobile pesante. Scendi lento, mani pronte.' },
     { n: 'Nordic curl', c: 'Scendi e risali senza spingere con le mani.' } ] },
-  core: { breve: 'Core', nome: 'Core alla sbarra', tipo: 'rip', range: [6, 12], livelli: [
+  core: { breve: 'Core', nome: 'Core alla sbarra', tipo: 'rip', rip: [5, 8, 12], livelli: [
     { n: 'Ginocchia al petto', c: 'Appeso alla sbarra, niente slancio, il bacino si arrotola.' },
     { n: 'Gambe tese a 90°', c: 'Gambe unite e tese fino all\'orizzontale.' },
     { n: 'Piedi alla sbarra', c: 'Tocca la sbarra con i piedi e scendi controllato.' },
     { n: 'Tergicristallo', c: 'Gambe in alto, ruotale da un lato all\'altro. Ogni lato vale 1.' } ] },
-  presa: { breve: 'Appeso', nome: 'Appeso alla sbarra', tipo: 'sec', range: [30, 60], livelli: [
+  presa: { breve: 'Appeso', nome: 'Appeso alla sbarra', tipo: 'sec', rip: [20, 35, 50], livelli: [
     { n: 'Appeso a due braccia', c: 'Spalle attive, non lasciarti pendere sulle articolazioni.' },
     { n: 'Appeso alternando le mani', c: 'Sposta il peso da una mano all\'altra ogni 5 secondi.' },
     { n: 'Appeso a un braccio, assistito', c: 'L\'altra mano aiuta solo con due dita. Tempo per braccio.' },
     { n: 'Appeso a un braccio', c: 'Tempo per braccio.' } ] },
 };
+// Esercizi senza scala di livelli. rip: ripetizioni (o secondi, passi, minuti) per Facile, Medio e Difficile.
 const FISSI = {
-  handgrip: { nome: 'Hand grip', tipo: 'rip', range: [8, 15], c: 'Chiusura completa e 2 secondi di stretta. Fai le due mani, segna la più debole.' },
+  handgrip: { nome: 'Hand grip', tipo: 'rip', rip: [8, 12, 15], lato: 'per mano', c: 'Chiusura completa e 2 secondi di stretta. Fai le due mani, segna la più debole.' },
+  rotazioni: { nome: 'Rotazioni di collo, spalle, anche, ginocchia e caviglie', tipo: 'rip', rip: [3, 5, 8], lato: 'per verso' },
+  gattoMucca: { nome: 'Gatto e mucca', tipo: 'rip', rip: [5, 8, 12] },
+  squatApertura: { nome: 'Squat profondo con apertura', tipo: 'rip', rip: [3, 5, 8], lato: 'per lato' },
+  affondoRot: { nome: 'Affondo con rotazione del busto', tipo: 'rip', rip: [3, 5, 8], lato: 'per gamba' },
+  scapolari: { nome: 'Trazioni scapolari alla sbarra', tipo: 'rip', rip: [5, 8, 12] },
+  oscillazioni: { nome: 'Oscillazioni delle gambe', tipo: 'rip', rip: [8, 12, 16], lato: 'per gamba' },
+  cosacco: { nome: 'Squat cosacco', tipo: 'rip', rip: [3, 5, 8], lato: 'per lato', c: 'Scendi su un lato tenendo l\'altra gamba tesa, talloni a terra. Lento: 2 secondi giù, 1 fermo in basso.' },
+  squatAttivo: { nome: 'Squat profondo attivo', tipo: 'sec', rip: [20, 40, 60], c: 'In fondo allo squat, talloni a terra, petto alto. Spingi le ginocchia in fuori con i gomiti.' },
+  orso: { nome: 'Camminata dell\'orso', tipo: 'passi', rip: [6, 10, 14], lato: 'avanti e indietro', c: 'A quattro zampe con le ginocchia sollevate, mano e piede opposti insieme.' },
+  orsoRot: { nome: 'Rotazione dall\'orso', tipo: 'rip', rip: [2, 4, 6], lato: 'per lato', c: 'Dalla tenuta dell\'orso ruota su una mano e un piede, la gamba passa sotto e si distende.' },
+  burpeeTrazione: { nome: 'Burpee con trazione', tipo: 'rip', rip: [3, 5, 8], c: 'Burpee senza petto a terra, poi salto alla sbarra e trazione completa.' },
+  squatJump: { nome: 'Squat jump', tipo: 'rip', rip: [4, 6, 8], c: 'Salto verticale, atterraggio morbido e subito di nuovo giù.' },
+  flessori: { nome: 'Flessori dell\'anca in affondo', tipo: 'sec', rip: [30, 45, 60], lato: 'per lato' },
+  affondoApertura: { nome: 'Affondo con rotazione e apertura', tipo: 'sec', rip: [20, 30, 45], lato: 'per lato' },
+  polpaccio: { nome: 'Polpaccio al muro', tipo: 'sec', rip: [30, 45, 60], lato: 'per lato' },
+  appesoPassivo: { nome: 'Appeso passivo alla sbarra', tipo: 'sec', rip: [20, 30, 45] },
+  respiro: { nome: 'Respirazione lenta in piedi', tipo: 'min', rip: [1, 2, 3] },
 };
 const LIVELLI_BASE = { spinta: 1, verticale: 0, trazioni: 2, gambe: 1, posteriore: 1, core: 1, presa: 0 };
+const RISC = ['rotazioni', 'gattoMucca', 'squatApertura', 'affondoRot', 'scapolari', 'oscillazioni'];
+const DEFAT = ['flessori', 'affondoApertura', 'polpaccio', 'appesoPassivo', 'respiro'];
 
-const RISC = [
-  { n: 'Rotazioni di collo, spalle, anche, ginocchia e caviglie', d: '2 min' },
-  { n: 'Jumping jack', d: '1 min' },
-  { n: 'Squat profondo con pausa', d: '1 min' },
-  { n: 'Trazioni scapolari alla sbarra', d: '10' },
-  { n: 'Affondo con rotazione del busto', d: '6 per lato' },
-  { n: 'Piegamenti lenti a un livello facile', d: '8' },
-];
-const DEFAT = [
-  { n: 'Flessori dell\'anca in affondo', d: '45 s per lato' },
-  { n: 'Affondo con rotazione e apertura', d: '30 s per lato' },
-  { n: 'Squat profondo attivo', d: '45 s' },
-  { n: 'Appeso passivo alla sbarra', d: '30 s' },
-  { n: 'Respirazione lenta in piedi', d: '1 min' },
-];
+// Tre difficoltà per ogni esercizio: cambia solo il numero di ripetizioni (o di secondi).
+const DIFF = [{ k: 'facile', l: 'Facile' }, { k: 'medio', l: 'Medio' }, { k: 'difficile', l: 'Difficile' }];
+const iDiff = d => Math.max(0, DIFF.findIndex(x => x.k === d));
+const nomeDiff = d => DIFF[iDiff(d)].l;
+const UNITA = { rip: '', sec: 's', passi: 'passi', min: 'min' };
+function quanto(def, d) {
+  const u = UNITA[def.tipo];
+  return def.rip[iDiff(d)] + (u ? ' ' + u : '') + (def.lato ? ' ' + def.lato : '');
+}
 
 function fasiTabata() {
   const f = [];
@@ -468,15 +489,15 @@ const TIMER = {
     fasi: [0, 1, 2].flatMap(i => i < 2 ? [{ lab: 'Lavoro forte', sec: 240, tipo: 'lavoro' }, { lab: 'Recupero attivo', sec: 180, tipo: 'pausa' }] : [{ lab: 'Lavoro forte', sec: 240, tipo: 'lavoro' }]) },
 };
 
-// Un solo allenamento, sempre uguale, 2 volte a settimana: ogni volta allena tutto il corpo
-// (spinta orizzontale e verticale, trazioni, gambe, catena posteriore, core, presa, potenza e fiato).
-// Solo corpo libero e sbarra, movimenti naturali a escursione completa: forza e mobilità insieme.
+// Un solo allenamento, sempre uguale, 2-3 volte a settimana: ogni volta allena tutto il corpo.
+// Mobilità, forza e sinergia: mobilità attiva per preparare, forza a coppie alla sbarra e a corpo libero,
+// forza nelle posizioni estreme (dove la mobilità diventa utilizzabile), poi un circuito che fa lavorare
+// il corpo come un'unica catena. Niente esercizi sdraiati.
 const SESSIONI = {
-  U: { nome: 'Allenamento completo', tema: 'Tutto il corpo, corpo libero e sbarra',
-    potenza: [
-      { n: 'Salto in lungo da fermo', s: 5, r: '1 salto', c: 'Piedi uniti, slancio con le braccia, atterraggio morbido. 30 s tra i salti.' },
-      { n: 'Piegamenti esplosivi', s: 3, r: '5', c: 'Spingi così forte che le mani si staccano da terra.' } ],
-    forza: ['spinta', 'trazioni', 'gambe', 'verticale', 'posteriore', 'core'], presa: ['presa', 'handgrip'], timer: 'emom' },
+  U: { nome: 'Allenamento completo', tema: 'Mobilità, forza e sinergia per tutto il corpo, a corpo libero e alla sbarra',
+    forza: ['trazioni', 'spinta', 'gambe', 'posteriore', 'verticale', 'core'],
+    mobForza: ['cosacco', 'squatAttivo', 'presa', 'handgrip'],
+    sinergia: ['orso', 'orsoRot', 'burpeeTrazione', 'squatJump'], giri: 3 },
 };
 // Sessioni dei programmi precedenti: servono solo a mostrare lo storico.
 const SESSIONI_STORICHE = { A: { nome: 'Sessione A' }, B: { nome: 'Sessione B' }, C: { nome: 'Sessione C' } };
@@ -584,6 +605,22 @@ const MOBILITA = [
    p: posizione di partenza · m: il movimento, passo per passo · s: dove lo senti e a cosa serve
    e: errori da evitare · f: versione più facile (se c'è) */
 const GUIDA = {
+  /* Allenamento: mobilità attiva e sinergia */
+  "Squat profondo con apertura": { p: "In piedi, piedi poco più larghi delle spalle, punte un po' in fuori.",
+    m: ["Scendi nello squat più profondo che riesci, talloni a terra, e appoggia le mani a terra davanti a te.", "Tieni la mano sinistra a terra e porta il braccio destro teso verso il soffitto ruotando il petto; segui la mano con lo sguardo.", "Riporta giù la mano e apri dall'altra parte. Ogni apertura vale 1 per quel lato.", "Alla fine risali spingendo con le gambe."],
+    s: "Anche, caviglie e la parte alta della schiena, che ruota.", e: "Talloni che si staccano e ginocchia che cadono verso l'interno.", f: "Metti qualcosa di basso sotto i talloni, oppure resta un po' più alto." },
+  "Oscillazioni delle gambe": { p: "In piedi di fianco a un muro o alla sbarra, una mano appoggiata.",
+    m: ["Slancia la gamba esterna tesa avanti e indietro come un pendolo, aumentando piano l'ampiezza.", "Busto dritto e fermo: si muove solo l'anca.", "Poi girati verso il muro e slancia la stessa gamba di lato, davanti all'altra e verso l'esterno.", "Cambia gamba. Ogni andata e ritorno vale 1."],
+    s: "Anche, femorali e interno coscia.", e: "Slanci a scatti o busto che si piega per arrivare più in alto.", f: "Ampiezza piccola: aumentala solo quando il movimento è fluido." },
+  "Camminata dell'orso": { p: "A quattro zampe, mani sotto le spalle, ginocchia sollevate di pochi centimetri da terra.",
+    m: ["Fai un passo avanti con la mano destra e il piede sinistro insieme, poi con la mano sinistra e il piede destro.", "Ginocchia basse e schiena piatta come un tavolo: il bacino non dondola.", "Fai i passi indicati in avanti, poi gli stessi all'indietro. Ogni appoggio di mano vale 1.", "Respira con calma per tutto il tempo."],
+    s: "Spalle, addome e cosce che lavorano insieme, coordinati.", e: "Sedere alto e ginocchia tese.", f: "Passi corti, oppure resta fermo in tenuta dell'orso per lo stesso tempo." },
+  "Rotazione dall'orso": { p: "Tenuta dell'orso: a quattro zampe con le ginocchia sollevate di pochi centimetri.",
+    m: ["Stacca la mano destra e ruota sul piede sinistro: la gamba destra passa sotto il corpo e si distende in avanti, tallone a terra.", "Ora hai il petto rivolto in alto e il peso su mano sinistra e piede sinistro. Il bacino resta sollevato: non ti siedi.", "Riporta la gamba indietro e torna nella posizione dell'orso.", "Ripeti dall'altro lato. Ogni rotazione vale 1 per quel lato."],
+    s: "Spalle, anche e rotazione del busto in un unico movimento.", e: "Appoggiare il sedere a terra o lasciar crollare la spalla che regge il peso.", f: "Fai la rotazione a metà ampiezza, con il ginocchio che resta a terra." },
+  "Burpee con trazione": { p: "In piedi sotto la sbarra, piedi alla larghezza delle spalle.",
+    m: ["Accovacciati e appoggia le mani a terra davanti ai piedi.", "Con un salto porta i piedi indietro in posizione di piegamento, corpo dritto: il petto non tocca terra.", "Con un salto riporta i piedi vicino alle mani e rialzati.", "Salta, afferra la sbarra e fai una trazione completa. Scendi controllato a braccia tese e lasciati andare.", "Quello è 1."],
+    s: "Tutto il corpo in un movimento solo: gambe, spinta, trazione e fiato.", e: "Schiena che si inarca in basso e trazione a strappi.", f: "Piedi indietro e avanti uno alla volta; al posto della trazione fai una negativa: salti su e scendi lento." },
   /* Riscaldamento */
   "Rotazioni di collo, spalle, anche, ginocchia e caviglie": { p: "In piedi, piedi alla larghezza delle anche.",
     m: ["Collo: cerchi lenti con la testa, 5 in un verso e 5 nell'altro.", "Spalle: cerchi ampi con le braccia tese, avanti e poi indietro.", "Anche: mani sui fianchi, cerchi larghi con il bacino nei due versi.", "Ginocchia: piedi uniti, mani sulle ginocchia, cerchi piccoli nei due versi.", "Caviglie: punta di un piede a terra, ruota la caviglia nei due versi, poi l'altro piede."],
@@ -960,7 +997,7 @@ function componiPausa(durata, focus, rot) {
 
 /* ---------- Stato ---------- */
 const PAUSA_BASE = { ciclo: 50, focus: 'tutto' };
-const PROFILO_BASE = { livelli: { ...LIVELLI_BASE }, prossima: 'U', settimana: 2, programma: 3, pausa: { ...PAUSA_BASE } };
+const PROFILO_BASE = { livelli: { ...LIVELLI_BASE }, prossima: 'U', settimana: 2, programma: 3, difficolta: 'facile', pausa: { ...PAUSA_BASE } };
 // studio: timer di studio in corso su questo dispositivo { id, inizio, fine, min, pausa, avvisato }
 const S = { vista: 'oggi', modo: 'carico', db: null, dl: null, giorni: {}, profilo: clone(PROFILO_BASE), sessione: null, riepilogo: null, studio: null, ui: {} };
 // Ponte con l'app Android (presente solo quando la pagina gira dentro l'APK)
@@ -989,6 +1026,7 @@ function normalizzaProfilo(p) {
   p.livelli = { ...LIVELLI_BASE, ...(p.livelli || {}) };
   if (vecchio) { p.programma = 3; p.settimana = 2; }
   if (!SESSIONI[p.prossima]) p.prossima = 'U';
+  if (!DIFF.some(d => d.k === p.difficolta)) p.difficolta = 'facile';
   return p;
 }
 function lsGet(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } }
@@ -1091,7 +1129,7 @@ function fascia(p) {
   if (p == null) return null;
   if (p >= 70) return { t: 'Pronto', cls: 'good', descr: 'Piano completo.' };
   if (p >= 45) return { t: 'Normale', cls: 'warn', descr: 'Piano completo, ascolta il corpo.' };
-  return { t: 'Recupero', cls: 'bad', descr: 'Se ti alleni: 2 serie per esercizio e condizionamento dimezzato.' };
+  return { t: 'Recupero', cls: 'bad', descr: 'Se ti alleni: 2 serie per esercizio, difficoltà facile.' };
 }
 
 /* ---------- Suoni, vibrazione, schermo acceso ---------- */
@@ -1170,7 +1208,7 @@ function richiediRender() {
 }
 document.addEventListener('focusout', () => { if (renderInSospeso) setTimeout(() => { if (renderInSospeso) { renderInSospeso = false; richiediRender(); } }, 0); });
 
-const VISTE = { oggi: vOggi, allena: vAllena, pause: vPause, lab: vLab, prog: vProgressi };
+const VISTE = { oggi: vOggi, allena: vAllena, pause: vPause, prog: vProgressi };
 function render() {
   renderInSospeso = false;
   const att = document.activeElement && document.activeElement.id;
@@ -1194,7 +1232,6 @@ function vOggi() {
     cardStudioOggi(),
     S.sessione ? cardInCorso() : cardProssima(g),
     cardTestFisici(),
-    cardLabOggi(g),
     cardSettimana());
 }
 
@@ -1286,9 +1323,7 @@ function salvaCheckin() {
 
 function stimaMinuti(k) {
   const def = SESSIONI[k];
-  const pot = def.potenza.reduce((a, e) => a + e.s, 0);
-  const tsec = TIMER[def.timer].fasi.reduce((a, f) => a + f.sec, 0);
-  return Math.round((8 + pot * 1 + def.forza.length * 3 * 1.6 + def.presa.length * 3 * 1.2 + tsec / 60 + 5) / 5) * 5;
+  return Math.round((10 + def.forza.length * 3 * 1.6 + def.mobForza.length * 2 * 1.3 + def.giri * 3.5 + 5) / 5) * 5;
 }
 function nomeEsercizio(k) { const sc = SCALE[k]; if (!sc) return FISSI[k].nome; return sc.livelli[S.profilo.livelli[k] ?? 0].n; }
 function cardProssima(g) {
@@ -1299,10 +1334,10 @@ function cardProssima(g) {
     h('p', { class: 'eyebrow' }, `Allenamento · ${fatte} di ${S.profilo.settimana} questa settimana`),
     h('div', { class: 'stack', style: 'gap:4px' }, h('h2', null, def.nome), h('p', { class: 'small' }, def.tema)),
     h('dl', { class: 'kv' },
-      h('dt', null, 'Potenza'), h('dd', null, def.potenza.map(e => e.n).join(', ')),
       h('dt', null, 'Forza'), h('dd', null, def.forza.map(nomeEsercizio).join(', ')),
-      h('dt', null, 'Presa'), h('dd', null, def.presa.map(nomeEsercizio).join(', ')),
-      h('dt', null, 'Fiato'), h('dd', null, TIMER[def.timer].nome),
+      h('dt', null, 'Mobilità'), h('dd', null, def.mobForza.map(nomeEsercizio).join(', ')),
+      h('dt', null, 'Sinergia'), h('dd', null, def.sinergia.map(nomeEsercizio).join(', ')),
+      h('dt', null, 'Difficoltà'), h('dd', null, nomeDiff(S.profilo.difficolta)),
       h('dt', null, 'Durata'), h('dd', { class: 'mono' }, `circa ${stimaMinuti(k)} min`)),
     oggiFatta.length ? h('p', { class: 'banner good' }, `Oggi ti sei già allenato. Il recupero fa parte dell'allenamento: il prossimo tra due o tre giorni.`) : null,
     h('button', { class: 'btn block', type: 'button', id: 'oggi-inizia', onclick: () => iniziaSessione(k) }, 'Inizia l\'allenamento'));
@@ -1331,22 +1366,6 @@ function cardTestFisici() {
   }
   return null;
 }
-function labOggi() {
-  const n = Math.floor(daIso(isoGiorno()).getTime() / 864e5);
-  return [...COPPIE_LAB[n % COPPIE_LAB.length], 'respiro'];
-}
-function cardLabOggi(g) {
-  const fatti = new Set(Object.values(g.test || {}).map(t => t.k));
-  return h('section', { class: 'card' },
-    h('div', { class: 'stack', style: 'gap:4px' }, h('h2', null, 'Laboratorio di oggi'), h('p', { class: 'small' }, 'Mente e sensi, circa 10 minuti. Vale anche nei giorni di riposo.')),
-    h('div', { class: 'list' }, labOggi().map(k => {
-      const t = LAB[k], st = storico(k), u = st[st.length - 1];
-      return h('button', { class: 'li-btn', type: 'button', id: 'lo-' + k, onclick: () => apriLab(k) },
-        h('div', null, h('div', { class: 't' }, t.nome), h('div', { class: 'd' }, t.descr)),
-        h('div', { class: 'r' }, fatti.has(k) ? h('span', { class: 'pill good' }, svg(ICO_OK), 'Fatto') : h('span', { class: 'pill acc' }, t.durata),
-          u ? h('span', { class: 'small mono' }, 'ultimo ' + fmt(u.v, t.unita)) : null));
-    })));
-}
 function cardSettimana() {
   const L = ['L', 'M', 'M', 'G', 'V', 'S', 'D'], lun = lunedi(), oggi = isoGiorno();
   return h('section', { class: 'card' },
@@ -1354,11 +1373,11 @@ function cardSettimana() {
     h('div', { class: 'week' }, L.map((l, i) => {
       const d = new Date(lun); d.setDate(lun.getDate() + i);
       const iso = isoGiorno(d), g = S.giorni[iso] || {};
-      const ns = Object.keys(g.sessioni || {}).length, lab = Object.values(g.test || {}).some(t => LAB[t.k]), np = Object.keys(g.pause || {}).length;
+      const ns = Object.keys(g.sessioni || {}).length, np = Object.keys(g.pause || {}).length;
       return h('div', { class: 'wd' + (iso === oggi ? ' oggi' : '') }, h('span', { class: 'l' }, l), h('span', { class: 'n' }, d.getDate()),
-        h('span', { class: 'm' }, ns ? h('span', { class: 's' }) : null, lab ? h('span', { class: 'b' }) : null, np ? h('span', { class: 'p' }) : null));
+        h('span', { class: 'm' }, ns ? h('span', { class: 's' }) : null, np ? h('span', { class: 'p' }) : null));
     })),
-    h('div', { class: 'legend' }, h('span', null, h('i', { class: 's' }), 'allenamento'), h('span', null, h('i', { class: 'b' }), 'laboratorio'), h('span', null, h('i', { class: 'p' }), 'pausa attiva')));
+    h('div', { class: 'legend' }, h('span', null, h('i', { class: 's' }), 'allenamento'), h('span', null, h('i', { class: 'p' }), 'pausa attiva')));
 }
 
 /* ---------- Vista: Allenamento ---------- */
@@ -1367,7 +1386,7 @@ function vAllena() {
   const w = h('div', { class: 'stack' });
   if (S.riepilogo) w.append(cardRiepilogo());
   w.append(h('header', { class: 'vh' }, h('p', { class: 'eyebrow' }, `${S.profilo.settimana} volte a settimana`), h('h1', null, 'Allenamento'),
-    h('p', { class: 'lead' }, 'Sempre lo stesso allenamento, e ogni volta alleni tutto: spinta, trazioni, gambe, catena posteriore, core, presa, potenza e fiato. Solo corpo libero e sbarra, a escursione completa.'),
+    h('p', { class: 'lead' }, 'Sempre lo stesso allenamento, 2-3 volte a settimana, e ogni volta alleni tutto il corpo: mobilità attiva, forza, mobilità con forza e un circuito di sinergia. Solo corpo libero e sbarra, a escursione completa. Ogni esercizio ha tre difficoltà: Facile, Medio e Difficile.'),
     h('button', { class: 'btn ghost sm', type: 'button', id: 'guida-allena', style: 'align-self:flex-start', onclick: () => apriGuida('allena') }, 'Come si fanno gli esercizi')));
   for (const k of ORDINE) {
     const def = SESSIONI[k], prossima = k === S.profilo.prossima;
@@ -1376,11 +1395,12 @@ function vAllena() {
       h('p', { class: 'small' }, def.tema),
       h('dl', { class: 'kv' },
         h('dt', null, 'Forza'), h('dd', null, def.forza.map(nomeEsercizio).join(', ')),
-        h('dt', null, 'Fiato'), h('dd', null, TIMER[def.timer].nome)),
+        h('dt', null, 'Mobilità'), h('dd', null, def.mobForza.map(nomeEsercizio).join(', ')),
+        h('dt', null, 'Sinergia'), h('dd', null, def.sinergia.map(nomeEsercizio).join(', '))),
       h('button', { class: 'btn block' + (prossima ? '' : ' ghost'), type: 'button', id: 'ini-' + k, onclick: () => iniziaSessione(k) }, 'Inizia l\'allenamento')));
   }
   w.append(h('div', { class: 'sec-t' }, h('h2', null, 'Le tue scale'), h('span', { class: 'small' }, 'livello attuale')));
-  w.append(h('p', { class: 'small' }, 'Al primo allenamento scegli il livello in cui riesci a fare tutte le serie con buona tecnica, dentro l\'intervallo di ripetizioni. Poi l\'app ti fa salire da sola.'));
+  w.append(h('p', { class: 'small' }, 'Il livello è la variante dell\'esercizio, la difficoltà il numero di ripetizioni. Scegli il livello in cui chiudi le serie a Facile con buona tecnica. Quando chiudi tutte le serie alle ripetizioni di Difficile, l\'app ti fa salire di livello e riparti da Facile.'));
   w.append(h('section', { class: 'card' }, h('div', { class: 'list' }, Object.keys(SCALE).map(k => {
     const sc = SCALE[k], l = S.profilo.livelli[k] ?? 0;
     const cambia = dl => { S.profilo.livelli[k] = clamp(l + dl, 0, sc.livelli.length - 1); scriviProfilo(); render(); };
@@ -1401,8 +1421,10 @@ function iniziaSessione(k) {
   const p = ck ? ck.prontezza : null, ridotta = p != null && p < 45;
   const def = SESSIONI[k], n = ridotta ? 2 : 3;
   const es = {};
-  for (const e of [...def.forza, ...def.presa]) es[e] = { liv: SCALE[e] ? (S.profilo.livelli[e] ?? 0) : null, serie: Array(n).fill('') };
-  S.sessione = { id: uid(), k, inizio: Date.now(), prontezza: p, ridotta, risc: RISC.map(() => false), defat: DEFAT.map(() => false), potenza: def.potenza.map(e => Array(e.s).fill(false)), es, timer: false };
+  for (const e of def.forza) es[e] = { liv: S.profilo.livelli[e] ?? 0, serie: Array(n).fill(''), diff: null };
+  for (const e of def.mobForza) es[e] = { liv: SCALE[e] ? (S.profilo.livelli[e] ?? 0) : null, serie: Array(2).fill(''), diff: null };
+  S.sessione = { v: 2, id: uid(), k, inizio: Date.now(), prontezza: p, ridotta, diff: ridotta ? 'facile' : S.profilo.difficolta,
+    risc: RISC.map(() => false), defat: DEFAT.map(() => false), es, giri: Array(def.giri).fill(false) };
   S.riepilogo = null; S.ui = {};
   salvaBozza(); tieniAcceso(true);
   S.vista = 'allena'; render(); window.scrollTo(0, 0);
@@ -1414,11 +1436,13 @@ function blocco(n, titolo, meta, ...corpo) {
     ...corpo);
 }
 function checklist(voci, stato, pref) {
-  return h('div', { class: 'card', style: 'padding-block:6px' }, voci.map((v, i) =>
-    h('div', { class: 'check-riga' },
+  return h('div', { class: 'card', style: 'padding-block:6px' }, voci.map((k, i) => {
+    const F = FISSI[k];
+    return h('div', { class: 'check-riga' },
       h('button', { class: 'check', type: 'button', id: `${pref}-${i}`, 'aria-pressed': String(!!stato[i]), onclick: () => { stato[i] = !stato[i]; salvaBozza(); render(); } },
-        h('span', { class: 'box' }, stato[i] ? svg(ICO_OK) : null), h('span', { class: 'tx' }, `${v.n} · ${v.d}`)),
-      comeSiFa(v.n, `${pref}-${i}`))));
+        h('span', { class: 'box' }, stato[i] ? svg(ICO_OK) : null), h('span', { class: 'tx' }, `${F.nome} · ${quanto(F, S.sessione.diff)}`)),
+      comeSiFa(F.nome, `${pref}-${i}`));
+  }));
 }
 /* Spiegazione di un esercizio: posizione, movimento passo per passo, dove lo senti, errori, versione più facile. */
 function corpoGuida(g) {
@@ -1449,12 +1473,11 @@ function apriGuida(quale) {
   const def = SESSIONI.U;
   const sezioni = quale === 'pause'
     ? Object.keys(ZONE).map(z => gruppo(ZONE[z], MOBILITA.filter(e => e.z === z).map(e => e.n)))
-    : [gruppo('Riscaldamento', RISC.map(v => v.n)),
-       gruppo('Potenza e agilità', def.potenza.map(e => e.n)),
-       ...def.forza.map(k => gruppo(SCALE[k].nome, SCALE[k].livelli.map(l => l.n), 'dal più facile')),
-       gruppo('Presa', [...SCALE.presa.livelli.map(l => l.n), FISSI.handgrip.nome]),
-       gruppo('Condizionamento', [...new Set(Object.values(TIMER).flatMap(t => t.es || []))]),
-       gruppo('Defaticamento', DEFAT.map(v => v.n))];
+    : [gruppo('Mobilità attiva', RISC.map(k => FISSI[k].nome)),
+       ...def.forza.map(k => gruppo(SCALE[k].nome, SCALE[k].livelli.map(l => l.n), `dal più facile · ${SCALE[k].rip.join(' / ')}${SCALE[k].tipo === 'sec' ? ' s' : ' rip'}`)),
+       gruppo('Mobilità con forza', [FISSI.cosacco.nome, FISSI.squatAttivo.nome, ...SCALE.presa.livelli.map(l => l.n), FISSI.handgrip.nome]),
+       gruppo('Sinergia', def.sinergia.map(k => FISSI[k].nome)),
+       gruppo('Defaticamento', DEFAT.map(k => FISSI[k].nome))];
   apriOverlay(h('div', { class: 'ov-body' },
     h('div', { class: 'ov-top' },
       h('div', null, h('p', { class: 'eyebrow' }, 'Guida'), h('h2', null, 'Come si fanno gli esercizi')),
@@ -1462,38 +1485,46 @@ function apriGuida(quale) {
     h('div', { class: 'chips', role: 'group', 'aria-label': 'Quali esercizi' },
       h('button', { type: 'button', id: 'gu-allena', 'aria-pressed': String(quale !== 'pause'), onclick: () => apriGuida('allena') }, 'Allenamento'),
       h('button', { type: 'button', id: 'gu-pause', 'aria-pressed': String(quale === 'pause'), onclick: () => apriGuida('pause') }, 'Pause')),
-    h('p', { class: 'small' }, 'Tocca un esercizio per leggere come si fa. Se senti dolore (non fatica) fermati e passa alla versione più facile.'),
+    h('p', { class: 'small' }, 'Tocca un esercizio per leggere come si fa. I numeri accanto alle scale sono le ripetizioni per Facile, Medio e Difficile. Se senti dolore (non fatica) fermati e passa alla versione più facile.'),
     sezioni));
 }
 function vPlayer() {
   const s = S.sessione, def = SESSIONI[s.k], n = s.ridotta ? 2 : 3;
-  const tsec = faseTimer(def.timer).reduce((a, f) => a + f.sec, 0);
   return h('div', { class: 'stack' },
     h('header', { class: 'vh' }, h('p', { class: 'eyebrow' }, `In corso · iniziata alle ${ora(s.inizio)}`), h('h1', null, def.nome), h('p', { class: 'lead' }, def.tema)),
-    s.ridotta ? h('p', { class: 'banner bad' }, `Prontezza ${s.prontezza}%: oggi 2 serie per esercizio e condizionamento dimezzato.`) : null,
-    blocco(1, 'Riscaldamento', '8 min', checklist(RISC, s.risc, 'risc')),
-    blocco(2, 'Potenza e agilità', 'qualità, non fatica', def.potenza.map((e, i) => esPotenza(e, i))),
-    blocco(3, 'Forza', `${n} serie`, h('p', { class: 'small' }, 'Alterna a coppie: 1A e 1B, poi 2A e 2B, poi 3A e 3B. Escursione completa in ogni ripetizione. 90 secondi di recupero tra un esercizio e l\'altro.'), def.forza.map((k, i) => esScala(k, CODICI[i]))),
-    blocco(4, 'Presa', `${n} serie`, def.presa.map(k => esScala(k, null))),
-    blocco(5, 'Condizionamento', mmss(tsec) + ' min', cardTimer(def.timer)),
-    blocco(6, 'Defaticamento', '5 min', checklist(DEFAT, s.defat, 'defat')),
+    s.ridotta ? h('p', { class: 'banner bad' }, `Prontezza ${s.prontezza}%: oggi 2 serie per esercizio, difficoltà facile.`) : null,
+    cardDifficolta(),
+    blocco(1, 'Mobilità attiva', '10 min', h('p', { class: 'small' }, 'Un giro, lento e ampio: muovi ogni articolazione con la forza dei muscoli, fin dove arrivi senza dolore.'), checklist(RISC, s.risc, 'risc')),
+    blocco(2, 'Forza', `${n} serie`, h('p', { class: 'small' }, 'Alterna a coppie: 1A e 1B, poi 2A e 2B, poi 3A e 3B. Escursione completa, 2 secondi in discesa. 90 secondi di recupero tra un esercizio e l\'altro.'), def.forza.map((k, i) => esScala(k, CODICI[i]))),
+    blocco(3, 'Mobilità con forza', '2 serie', h('p', { class: 'small' }, 'Forza nelle posizioni più aperte: è qui che la mobilità diventa tua e utilizzabile.'), def.mobForza.map(k => esScala(k, null))),
+    blocco(4, 'Sinergia', `${def.giri} giri`, cardSinergia()),
+    blocco(5, 'Defaticamento', '5 min', checklist(DEFAT, s.defat, 'defat')),
     cardFine());
 }
-function esPotenza(e, i) {
-  const st = S.sessione.potenza[i];
-  return h('div', { class: 'card' },
-    h('div', { class: 'ex-top' }, h('h3', null, e.n), h('span', { class: 'mono small' }, `${e.s} × ${e.r}`)),
-    h('p', { class: 'cue' }, e.c),
-    comeSiFa(e.n, 'pot-' + i),
-    h('div', { class: 'tog', role: 'group', 'aria-label': 'Serie completate' }, st.map((v, j) =>
-      h('button', { type: 'button', id: `pot-${i}-${j}`, 'aria-pressed': String(v), 'aria-label': `Serie ${j + 1}`, onclick: () => { st[j] = !st[j]; salvaBozza(); render(); } }, j + 1))),
-    h('button', { class: 'btn ghost sm', type: 'button', id: `pot-${i}-rec`, onclick: () => avviaRecupero(45) }, 'Recupero 45 s'));
+function cardDifficolta() {
+  const s = S.sessione;
+  return h('section', { class: 'card' },
+    h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Difficoltà di oggi'),
+      chips('diff', DIFF.map(d => ({ v: d.k, l: d.l })), s.diff, v => {
+        s.diff = v;
+        for (const e of Object.values(s.es)) e.diff = null;
+        S.profilo.difficolta = v; scriviProfilo(); salvaBozza(); render();
+      }),
+      h('p', { class: 'small' }, 'Cambia le ripetizioni di tutti gli esercizi. Se un esercizio oggi pesa di più, cambiala solo lì dentro la sua scheda.')));
+}
+function selettoreDiff(k, sc, e) {
+  const dEs = e.diff || S.sessione.diff, u = UNITA[sc.tipo];
+  return h('div', { class: 'diff3', role: 'group', 'aria-label': 'Difficoltà di questo esercizio' }, DIFF.map((d, i) =>
+    h('button', { type: 'button', id: `df-${k}-${i}`, 'aria-pressed': String(d.k === dEs),
+      onclick: () => { e.diff = d.k === S.sessione.diff ? null : d.k; salvaBozza(); render(); } },
+      h('span', null, d.l), h('b', null, sc.rip[i] + (u ? ' ' + u : '')))));
 }
 function esScala(k, codice) {
   const sc = SCALE[k] || FISSI[k], e = S.sessione.es[k];
   const lv = sc.livelli ? sc.livelli[e.liv] : null;
   const prec = sc.livelli ? ultimaVolta(k, e.liv) : ultimaVolta(k, null);
   const unit = sc.tipo === 'sec' ? 's' : 'rip';
+  const obiettivo = sc.rip[iDiff(e.diff || S.sessione.diff)];
   const cambia = dl => { e.liv = clamp(e.liv + dl, 0, sc.livelli.length - 1); salvaBozza(); render(); };
   return h('div', { class: 'card' },
     h('div', { class: 'ex-top' },
@@ -1505,31 +1536,40 @@ function esScala(k, codice) {
     h('h3', null, lv ? lv.n : sc.nome),
     h('p', { class: 'cue' }, lv ? lv.c : sc.c),
     comeSiFa(lv ? lv.n : sc.nome, 'es-' + k),
+    selettoreDiff(k, sc, e),
     h('div', { class: 'target' },
-      h('span', null, 'Obiettivo ', h('b', null, `${e.serie.length} × ${sc.range[0]}-${sc.range[1]} ${unit}`)),
+      h('span', null, 'Obiettivo ', h('b', null, `${e.serie.length} × ${obiettivo} ${unit}`), sc.lato ? ' ' + sc.lato : ''),
       prec ? h('span', { class: 'small' }, 'Ultima volta ', h('b', null, prec.join(' · '))) : null),
     h('div', { class: 'sets' + (e.serie.length === 2 ? ' n2' : '') }, e.serie.map((v, j) => {
       const id = `in-${k}-${j}`;
-      const inp = h('input', { id, type: 'text', inputmode: 'numeric', pattern: '[0-9]*', autocomplete: 'off', value: v, placeholder: prec && prec[j] != null ? String(prec[j]) : '–', 'aria-label': `Serie ${j + 1}, ${unit === 's' ? 'secondi' : 'ripetizioni'}` });
-      const marca = () => inp.classList.toggle('top', inp.value !== '' && +inp.value >= sc.range[1]);
+      const inp = h('input', { id, type: 'text', inputmode: 'numeric', pattern: '[0-9]*', autocomplete: 'off', value: v, placeholder: String(obiettivo), 'aria-label': `Serie ${j + 1}, ${unit === 's' ? 'secondi' : 'ripetizioni'}` });
+      const marca = () => inp.classList.toggle('top', inp.value !== '' && +inp.value >= obiettivo);
       marca();
       inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 3); e.serie[j] = inp.value; marca(); salvaBozza(); });
       return h('div', { class: 'set' }, h('label', { for: id }, `Serie ${j + 1}`), inp);
     })),
     h('button', { class: 'btn ghost sm', type: 'button', id: `rec-${k}`, onclick: () => avviaRecupero(sc.tipo === 'sec' ? 60 : 90) }, sc.tipo === 'sec' ? 'Recupero 60 s' : 'Recupero 90 s'));
 }
+function cardSinergia() {
+  const s = S.sessione, def = SESSIONI[s.k];
+  return h('div', { class: 'card' },
+    h('p', { class: 'cue' }, 'Un circuito: fai i quattro esercizi uno dopo l\'altro senza fermarti, poi recupera 90 secondi. Il corpo lavora come un\'unica catena e intanto sale il fiato.'),
+    h('div', { class: 'list' }, def.sinergia.map((k, i) => {
+      const F = FISSI[k];
+      return h('div', { class: 'sin-riga' },
+        h('div', { class: 'sin-t' }, h('span', { class: 't' }, `${i + 1}. ${F.nome}`), h('span', { class: 'mono' }, quanto(F, s.diff))),
+        h('p', { class: 'cue' }, F.c),
+        comeSiFa(F.nome, 'sin-' + k));
+    })),
+    h('div', { class: 'tog', role: 'group', 'aria-label': 'Giri completati' }, s.giri.map((v, j) =>
+      h('button', { type: 'button', id: `giro-${j}`, 'aria-pressed': String(v), 'aria-label': `Giro ${j + 1}`,
+        onclick: () => { s.giri[j] = !s.giri[j]; salvaBozza(); if (s.giri[j] && j < s.giri.length - 1) avviaRecupero(90); render(); } }, j + 1))),
+    h('p', { class: 'small' }, 'Segna il giro quando lo finisci: parte il recupero.'));
+}
 function faseTimer(chiave) {
   let f = TIMER[chiave].fasi;
   if (S.sessione && S.sessione.ridotta) { f = f.slice(0, Math.ceil(f.length / 2)); while (f.length && f[f.length - 1].tipo === 'pausa') f = f.slice(0, -1); }
   return f;
-}
-function cardTimer(chiave) {
-  const t = TIMER[chiave];
-  return h('div', { class: 'card' },
-    h('div', { class: 'ex-top' }, h('h3', null, t.nome), S.sessione.timer ? h('span', { class: 'pill good' }, svg(ICO_OK), 'Fatto') : null),
-    h('p', { class: 'cue' }, t.descr),
-    comeSiFa(t.es || [], 'tm-' + chiave),
-    h('button', { class: 'btn block' + (S.sessione.timer ? ' ghost' : ''), type: 'button', id: 'tm-avvia', onclick: () => apriTimer(chiave) }, S.sessione.timer ? 'Ripeti il timer' : 'Avvia il timer'));
 }
 function contaSerie() {
   let fatte = 0, tot = 0;
@@ -1546,7 +1586,7 @@ function cardFine() {
         h('button', { class: 'btn ghost', type: 'button', id: 'fine-torna', onclick: () => { S.ui.confermaAnnulla = false; render(); } }, 'Torna alla sessione')));
   }
   return h('section', { class: 'card' },
-    h('p', { class: 'small' }, `Serie di forza e presa segnate: ${fatte} di ${tot}.`),
+    h('p', { class: 'small' }, `Serie segnate: ${fatte} di ${tot}.`),
     h('button', { class: 'btn block', type: 'button', id: 'fine-salva', onclick: terminaSessione }, 'Termina e salva'),
     h('button', { class: 'link', type: 'button', id: 'fine-annulla', onclick: () => { S.ui.confermaAnnulla = true; render(); } }, 'Elimina la sessione'));
 }
@@ -1558,19 +1598,18 @@ function terminaSessione() {
   const esercizi = [], salite = [], sotto = [];
   for (const [k, e] of Object.entries(s.es)) {
     const vals = e.serie.map(v => parseInt(v, 10)).filter(Number.isFinite);
-    esercizi.push({ k, liv: e.liv, serie: vals });
+    esercizi.push({ k, liv: e.liv, diff: e.diff || s.diff, serie: vals });
     const sc = SCALE[k];
     if (!sc) continue;
     let nuovo = e.liv;
     if (vals.length === e.serie.length && vals.length) {
-      if (vals.every(v => v >= sc.range[1]) && e.liv < sc.livelli.length - 1) { nuovo = e.liv + 1; salite.push(k); }
-      else if (vals.every(v => v < sc.range[0]) && e.liv > 0) sotto.push(k);
+      if (vals.every(v => v >= sc.rip[2]) && e.liv < sc.livelli.length - 1) { nuovo = e.liv + 1; salite.push(k); }
+      else if (vals.every(v => v < sc.rip[0]) && e.liv > 0) sotto.push(k);
     }
     S.profilo.livelli[k] = nuovo;
   }
-  const pot = s.potenza.flat();
-  const rec = { k: s.k, inizio: s.inizio, fine, min: Math.round((fine - s.inizio) / 6e4), prontezza: s.prontezza, ridotta: s.ridotta, esercizi,
-    potenza: { fatte: pot.filter(Boolean).length, tot: pot.length }, condizionamento: s.timer, salite };
+  const rec = { k: s.k, inizio: s.inizio, fine, min: Math.round((fine - s.inizio) / 6e4), prontezza: s.prontezza, ridotta: s.ridotta, diff: s.diff, esercizi,
+    sinergia: { fatti: s.giri.filter(Boolean).length, tot: s.giri.length }, salite };
   const d = isoGiorno();
   giorno(d).sessioni[s.id] = rec;
   S.profilo.prossima = ORDINE[(ORDINE.indexOf(s.k) + 1) % ORDINE.length];
@@ -1586,7 +1625,7 @@ function cardRiepilogo() {
   return h('section', { class: 'card key' },
     h('p', { class: 'eyebrow' }, 'Allenamento salvato'),
     h('h2', null, `${nomeSessione(rec.k)}: ${rec.min} minuti`),
-    h('p', { class: 'small' }, `${serie} serie di forza e presa · potenza ${rec.potenza.fatte}/${rec.potenza.tot} · condizionamento ${rec.condizionamento ? 'fatto' : 'saltato'}`),
+    h('p', { class: 'small' }, `${serie} serie · sinergia ${rec.sinergia.fatti}/${rec.sinergia.tot} giri · difficoltà ${nomeDiff(rec.diff).toLowerCase()}`),
     salite.length ? h('div', { class: 'banner good' }, h('b', null, 'Sali di livello'), h('div', null, salite.map(k => h('div', null, `${SCALE[k].nome}: ${SCALE[k].livelli[S.profilo.livelli[k]].n}`)))) : null,
     sotto.length ? h('div', { class: 'banner warn' }, h('b', null, 'Sotto il minimo di ripetizioni'), h('div', null, sotto.map(k => SCALE[k].nome).join(', ') + '. Valuta di scendere di un livello qui sotto.')) : null,
         h('button', { class: 'btn ghost', type: 'button', id: 'riep-chiudi', onclick: () => { S.riepilogo = null; render(); } }, 'Chiudi'));
@@ -1698,26 +1737,6 @@ function apriTimer(chiave) {
 }
 
 /* ---------- Laboratorio ---------- */
-function vLab() {
-  const g = S.giorni[isoGiorno()] || {};
-  const fatti = new Set(Object.values(g.test || {}).map(t => t.k));
-  return h('div', { class: 'stack' },
-    h('header', { class: 'vh' }, h('p', { class: 'eyebrow' }, 'Mente e sensi'), h('h1', null, 'Laboratorio'),
-      h('p', { class: 'lead' }, '10-15 minuti al giorno, anche nei giorni senza allenamento. Ogni prova registra il risultato e ne segue l\'andamento.')),
-    DOMINI_LAB.map(dom => [
-      h('div', { class: 'sec-t' }, h('h2', null, dom)),
-      h('section', { class: 'card', style: 'padding-block:4px' }, h('div', { class: 'list' }, Object.entries(LAB).filter(([, t]) => t.dominio === dom).map(([k, t]) => {
-        const st = storico(k), u = st[st.length - 1], best = migliore(st, t.meglio);
-        return h('button', { class: 'li-btn', type: 'button', id: 'lab-' + k, onclick: () => apriLab(k) },
-          h('div', { style: 'min-width:0' },
-            h('div', { class: 't' }, t.nome, ' ', fatti.has(k) ? h('span', { class: 'pill good' }, 'oggi') : null),
-            h('div', { class: 'd' }, t.descr),
-            u ? h('div', { class: 'd mono' }, `ultimo ${fmt(u.v, t.unita)} · migliore ${fmt(best.v, t.unita)}`) : h('div', { class: 'd' }, 'Nessun risultato ancora')),
-          h('div', { class: 'r' }, st.length > 1 ? spark(st.slice(-20).map(x => x.v)) : h('span', { class: 'pill acc' }, t.durata)));
-      })))]),
-    h('p', { class: 'small' }, 'I tempi di reazione dipendono anche dallo schermo e dal touch. Confronta i risultati sempre sullo stesso telefono.'));
-}
-
 function apriLab(k) {
   audio();
   const t = LAB[k], st = storico(k), u = st[st.length - 1], best = migliore(st, t.meglio);
@@ -2237,14 +2256,18 @@ function risultatoPausa(rt, mosso, daTimer) {
 function vProgressi() {
   const ss = tutteSessioni();
   const mese = isoGiorno().slice(0, 7);
-  const labTot = Object.values(S.giorni).reduce((a, g) => a + Object.values(g.test || {}).filter(t => LAB[t.k]).length, 0);
   const pauseMese = Object.values(S.giorni).filter(g => g.data && g.data.startsWith(mese)).reduce((a, g) => a + Object.keys(g.pause || {}).length, 0);
   return h('div', { class: 'stack' },
     h('header', { class: 'vh' }, h('p', { class: 'eyebrow' }, 'Dati e misure'), h('h1', null, 'Progressi')),
+    h('div', { class: 'sec-t' }, h('h2', null, 'Statistiche'), h('span', { class: 'small' }, 'allenamenti')),
+    statisticheAllenamento(ss),
+    h('section', { class: 'card' }, h('div', { class: 'sec-t', style: 'padding-top:0' }, h('h2', null, 'Ultimi 14 giorni'), h('span', { class: 'small' }, 'minuti di allenamento')), graficoGiorni(14)),
+    diarioGiorni(7),
+    cardAggiungi(),
     h('div', { class: 'stats' },
-      stat(ss.length, 'sessioni totali'), stat(ss.filter(s => s.data.startsWith(mese)).length, 'sessioni questo mese'),
-      stat(labTot, 'prove di laboratorio'), stat(pauseMese, 'pause attive questo mese')),
-    h('section', { class: 'card' }, h('div', { class: 'sec-t', style: 'padding-top:0' }, h('h2', null, 'Sessioni per settimana'), h('span', { class: 'small' }, `obiettivo ${S.profilo.settimana}`)), graficoSettimane(ss)),
+      stat(ss.length, 'allenamenti totali'), stat(ss.filter(s => s.data.startsWith(mese)).length, 'allenamenti questo mese'),
+      stat(durata(ss.reduce((a, x) => a + (x.min || 0), 0)), 'di allenamento in totale'), stat(pauseMese, 'pause attive questo mese')),
+    h('section', { class: 'card' }, h('div', { class: 'sec-t', style: 'padding-top:0' }, h('h2', null, 'Allenamenti per settimana'), h('span', { class: 'small' }, `obiettivo ${S.profilo.settimana}`)), graficoSettimane(ss)),
     h('div', { class: 'sec-t' }, h('h2', null, 'Pause attive'), h('span', { class: 'small' }, 'ultimi 7 giorni')),
     (() => { const r = riepilogoPause(7); return h('div', { class: 'stats' },
       stat(r.pause, r.pause === 1 ? 'pausa attiva' : 'pause attive'), stat(Math.round(r.sec / 60), 'minuti di movimento'),
@@ -2257,17 +2280,10 @@ function vProgressi() {
       return h('div', { class: 'li' }, h('div', { style: 'min-width:0' }, h('div', { class: 'd' }, sc.nome), h('div', { class: 't' }, sc.livelli[l].n)),
         h('div', { class: 'r', style: 'display:flex;flex-direction:column;align-items:flex-end;gap:4px' }, h('span', { class: 'mono small' }, `L${l + 1}/${sc.livelli.length}`), pips(l, sc.livelli.length)));
     }))),
-    h('div', { class: 'sec-t' }, h('h2', null, 'Mente e sensi')),
-    h('section', { class: 'card', style: 'padding-block:4px' }, h('div', { class: 'list' }, Object.entries(LAB).map(([k, t]) => {
-      const st = storico(k), u = st[st.length - 1], best = migliore(st, t.meglio);
-      return h('div', { class: 'li' }, h('div', { style: 'min-width:0' }, h('div', { class: 't' }, t.nome),
-        h('div', { class: 'd mono' }, u ? `ultimo ${fmt(u.v, t.unita)} · migliore ${fmt(best.v, t.unita)} · ${st.length} prove` : 'nessuna prova')),
-        st.length ? spark(st.slice(-20).map(x => x.v)) : null);
-    }))),
     h('div', { class: 'sec-t' }, h('h2', null, 'Ultime sessioni')),
     ss.length ? h('section', { class: 'card', style: 'padding-block:4px' }, h('div', { class: 'list' }, ss.slice(-10).reverse().map(s =>
       h('div', { class: 'li' }, h('div', { style: 'min-width:0' }, h('div', { class: 't' }, `${nomeSessione(s.k)} · ${dataBreve(daIso(s.data))}`),
-        h('div', { class: 'd' }, (s.esercizi || []).filter(e => SCALE[e.k] && e.serie.length).map(e => `${SCALE[e.k].breve} ${e.serie.join('/')}`).join(' · '))),
+        h('div', { class: 'd' }, s.manuale ? 'Segnato a mano' : (s.esercizi || []).filter(e => SCALE[e.k] && e.serie.length).map(e => `${SCALE[e.k].breve} ${e.serie.join('/')}`).join(' · '))),
         h('div', { style: 'display:flex;flex-direction:column;align-items:flex-end;gap:4px' }, h('span', { class: 'mono small' }, s.min + ' min'), s.salite && s.salite.length ? h('span', { class: 'pill good' }, '+' + s.salite.length + ' livello') : null)))))
       : h('p', { class: 'small' }, 'Le sessioni completate compaiono qui.'),
     h('div', { class: 'sec-t' }, h('h2', null, 'Impostazioni')),
@@ -2338,6 +2354,81 @@ async function importa() {
   if (S.modo === 'db') { for (const d of Object.keys(dati.giorni)) if (S.giorni[d]) await scriviGiorno(d); await scriviProfilo(); }
   else salvaLocale();
   toast(`Backup importato: ${n === 1 ? '1 giorno' : n + ' giorni'}.`);
+}
+/* ---------- Statistiche: gli allenamenti giorno per giorno ---------- */
+const durata = min => { min = Math.round(min); return min >= 60 ? `${Math.floor(min / 60)} h ${z2(min % 60)}` : `${min} min`; };
+function allenamentiDi(iso) { return Object.values((S.giorni[iso] || {}).sessioni || {}); }
+// Gli ultimi n giorni, dal più vecchio a oggi.
+function ultimiGiorni(n) { return [...Array(n)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - (n - 1 - i)); return d; }); }
+// Settimane complete di fila (dalla scorsa all'indietro) in cui hai raggiunto l'obiettivo.
+function settimaneObiettivo(ss) {
+  let n = 0;
+  const lun = lunedi();
+  for (let i = 1; i < 520; i++) {
+    const da = new Date(lun); da.setDate(lun.getDate() - 7 * i);
+    const a = new Date(da); a.setDate(da.getDate() + 7);
+    if (ss.filter(x => x.data >= isoGiorno(da) && x.data < isoGiorno(a)).length < S.profilo.settimana) break;
+    n++;
+  }
+  return n;
+}
+function statisticheAllenamento(ss) {
+  const sett = sessioniSettimana(), da30 = isoGiorno(ultimiGiorni(30)[0]), sett0 = settimaneObiettivo(ss);
+  return h('div', { class: 'stats' },
+    stat(`${sett.length}/${S.profilo.settimana}`, 'allenamenti questa settimana'),
+    stat(durata(sett.reduce((a, x) => a + (x.min || 0), 0)), 'di allenamento questa settimana'),
+    stat(ss.filter(x => x.data >= da30).length, 'allenamenti negli ultimi 30 giorni'),
+    stat(sett0, sett0 === 1 ? 'settimana di fila con l\'obiettivo' : 'settimane di fila con l\'obiettivo'));
+}
+function graficoGiorni(n) {
+  const giorni = ultimiGiorni(n).map(d => { const ss = allenamentiDi(isoGiorno(d)); return { d, n: ss.length, min: ss.reduce((a, x) => a + (x.min || 0), 0) }; });
+  const W = 320, H = 132, base = H - 20, top = 16;
+  const max = Math.max(60, ...giorni.map(g => g.min));
+  const bw = (W - 8) / n, y = v => base - v / max * (base - top);
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Minuti di allenamento negli ultimi ${n} giorni">`;
+  s += `<line class="grid" x1="0" x2="${W}" y1="${base}" y2="${base}"/>`;
+  giorni.forEach((g, i) => {
+    const cx = 4 + i * bw + bw / 2, bwi = bw * .62;
+    if (g.n) {
+      const v = Math.max(g.min, max * .05);
+      s += `<rect class="bar${i === n - 1 ? ' cur' : ''}" x="${(cx - bwi / 2).toFixed(1)}" y="${y(v).toFixed(1)}" width="${bwi.toFixed(1)}" height="${(base - y(v)).toFixed(1)}" rx="2.5"/>`;
+      if (g.min) s += `<text class="v" x="${cx.toFixed(1)}" y="${(y(v) - 4).toFixed(1)}" text-anchor="middle">${g.min}</text>`;
+    }
+    s += `<text x="${cx.toFixed(1)}" y="${H - 4}" text-anchor="middle">${g.d.getDate()}</text>`;
+  });
+  return svg(s + '</svg>');
+}
+function diarioGiorni(n) {
+  const oggi = isoGiorno(), ieri = isoGiorno(ultimiGiorni(2)[0]);
+  return h('section', { class: 'card', style: 'padding-block:4px' }, h('div', { class: 'list' }, ultimiGiorni(n).reverse().map(d => {
+    const iso = isoGiorno(d), ss = allenamentiDi(iso), min = ss.reduce((a, x) => a + (x.min || 0), 0);
+    const quando = iso === oggi ? 'Oggi' : iso === ieri ? 'Ieri' : d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'short' });
+    const dettaglio = ss.map(x => x.manuale ? 'segnato a mano' : x.diff ? 'difficoltà ' + nomeDiff(x.diff).toLowerCase() : nomeSessione(x.k)).join(' · ');
+    return h('div', { class: 'li' },
+      h('div', { style: 'min-width:0' }, h('div', { class: 't' }, quando[0].toUpperCase() + quando.slice(1)), ss.length ? h('div', { class: 'd' }, dettaglio) : null),
+      ss.length ? h('span', { class: 'pill warn' }, min ? `Allenamento ${durata(min)}` : 'Allenamento') : h('span', { class: 'pill mute' }, 'Riposo'));
+  })));
+}
+function cardAggiungi() {
+  const a = S.ui.agg || (S.ui.agg = { giorno: 0 });
+  return h('section', { class: 'card' },
+    h('div', { class: 'stack', style: 'gap:4px' }, h('h3', null, 'Segna un allenamento fatto senza l\'app'),
+      h('p', { class: 'small' }, 'Così il conteggio resta completo anche quando ti alleni senza aprire la sessione.')),
+    chips('agg-giorno', [{ v: 0, l: 'Oggi' }, { v: 1, l: 'Ieri' }], a.giorno, v => { a.giorno = v; render(); }),
+    h('div', { class: 'field' }, h('label', { for: 'agg-min' }, 'Durata in minuti'),
+      h('input', { class: 'inp', id: 'agg-min', type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: 'per esempio 60', onkeydown: e => { if (e.key === 'Enter') aggiungiAMano(); } })),
+    h('button', { class: 'btn sm', type: 'button', id: 'agg-salva', onclick: aggiungiAMano }, 'Segna allenamento'));
+}
+function aggiungiAMano() {
+  const el = $('#agg-min'), min = parseInt(String(el.value).replace(/\D/g, ''), 10);
+  if (!(min > 0 && min <= 600)) { toast('Scrivi la durata in minuti, tra 1 e 600.'); el.focus(); return; }
+  const d = ultimiGiorni(S.ui.agg.giorno + 1)[0], iso = isoGiorno(d), id = uid();
+  const fine = S.ui.agg.giorno ? new Date(d.getFullYear(), d.getMonth(), d.getDate(), 20).getTime() : Date.now();
+  giorno(iso).sessioni[id] = { k: 'U', manuale: true, inizio: fine - min * 6e4, fine, min, esercizi: [], salite: [] };
+  scriviGiorno(iso); el.value = ''; render();
+  toast(`Allenamento di ${durata(min)} segnato.`, { l: 'Annulla', fn: () => {
+    const g = S.giorni[iso]; if (g && g.sessioni) { delete g.sessioni[id]; scriviGiorno(iso); render(); }
+  } });
 }
 function stat(v, l) { return h('div', { class: 'stat' }, h('span', { class: 'v' }, v), h('span', { class: 'l' }, l)); }
 function graficoSettimane(ss) {
@@ -2434,7 +2525,7 @@ window.omniApri = v => { if (VISTE[v]) vai(v); };
 setInterval(tickStudio, 1000);
 async function avvia() {
   const b = lsGet(LS_BOZZA);
-  if (b && b.k && SESSIONI[b.k] && Date.now() - (b.salvata || 0) < 12 * 3600e3) { delete b.salvata; S.sessione = b; S.vista = 'allena'; }
+  if (b && b.v === 2 && b.k && SESSIONI[b.k] && Date.now() - (b.salvata || 0) < 12 * 3600e3) { delete b.salvata; S.sessione = b; S.vista = 'allena'; }
   // Timer di studio rimasto aperto: se la pausa è in attesa da più di 3 ore lo si lascia cadere senza registrarlo.
   const st = lsGet(LS_STUDIO);
   if (st && st.fine && st.inizio) {
