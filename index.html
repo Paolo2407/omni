@@ -143,6 +143,9 @@ p{margin:0}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend .s{width:12px;height:6px;border-radius:2px;background:var(--signal)}
 .legend .b{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.wd .m .v,.legend .v{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.viso-fase{font-family:var(--f-mono);font-weight:600;font-size:18px;text-align:center;margin:0;min-height:1.4em;color:var(--muted)}
+.viso-fase[data-f="su"]{color:var(--good)}
 .wd .m .p,.legend .p{width:6px;height:6px;border-radius:1.5px;background:var(--good)}
 
 /* Sessione */
@@ -966,6 +969,72 @@ const GUIDA = {
     s: "Calma prima di tornare a studiare.", e: "Alzare le spalle quando inspiri." },
 };
 
+/* Viso e collo: routine quotidiana, tutta in piedi davanti allo specchio.
+   rip = [facile, medio, difficile]; t = secondi per ripetizione; tieni = secondi di contrazione dentro ogni ripetizione (0 = movimento a ritmo). */
+const VISO = [
+  { k: 'muro', z: 'Collo', n: 'Mento indietro contro il muro', rip: [6, 10, 14], t: 5, tieni: 3, c: 'Nuca al muro, porta il mento indietro e premi piano la nuca contro il muro.' },
+  { k: 'fronte', z: 'Collo', n: 'Spinta della fronte', rip: [3, 4, 5], t: 10, tieni: 7, c: 'Palmo sulla fronte: spingi la testa in avanti, la mano non la lascia muovere. Metà forza.' },
+  { k: 'nuca', z: 'Collo', n: 'Spinta della nuca', rip: [3, 4, 5], t: 10, tieni: 7, c: 'Mani intrecciate dietro la nuca: spingi la testa indietro, le mani tengono ferma la testa.' },
+  { k: 'lato', z: 'Collo', n: 'Spinta laterale della testa', rip: [3, 4, 5], t: 10, tieni: 7, lati: true, c: 'Palmo sopra l\'orecchio: spingi la testa di lato contro la mano, senza muoverla.' },
+  { k: 'mandibola', z: 'Sotto il mento', n: 'Mandibola in avanti', rip: [4, 6, 8], t: 8, tieni: 5, c: 'Sguardo un po\' in alto, porta i denti di sotto davanti a quelli di sopra. Senti tirare sotto il mento.' },
+  { k: 'lingua', z: 'Sotto il mento', n: 'Lingua al palato', rip: [6, 10, 14], t: 7, tieni: 5, c: 'Tutta la lingua piatta contro il palato, punta dietro i denti: premi forte, labbra chiuse.' },
+  { k: 'pugno', z: 'Sotto il mento', n: 'Bocca aperta contro il pugno', rip: [5, 8, 10], t: 7, tieni: 5, c: 'Pugno sotto il mento: prova ad aprire la bocca, il pugno resiste. Collo lungo.' },
+  { k: 'platisma', z: 'Collo', n: 'Collo teso', rip: [5, 8, 10], t: 6, tieni: 4, c: 'Tira gli angoli della bocca in basso e indietro finché vedi le corde del collo.' },
+  { k: 'guance', z: 'Viso', n: 'Guance risucchiate', rip: [5, 8, 12], t: 6, tieni: 4, c: 'Risucchia le guance tra i denti, bocca a pesce, e prova a sorridere.' },
+  { k: 'zigomi', z: 'Viso', n: 'Sorriso alto', rip: [5, 8, 12], t: 6, tieni: 4, c: 'Sorriso largo a labbra chiuse, spingi gli zigomi verso gli occhi contro le dita.' },
+  { k: 'vocali', z: 'Viso', n: 'O e I esagerate', rip: [6, 10, 14], t: 3, tieni: 0, c: 'Una O lunga con le labbra in fuori, poi una I larghissima. Ogni coppia vale 1.' },
+];
+const PREP_VISO = 5;
+const durataViso = (e, d) => e.rip[iDiff(d)] * e.t * (e.lati ? 2 : 1);
+const minutiViso = d => Math.round(VISO.reduce((a, e) => a + durataViso(e, d) + PREP_VISO, 0) / 60);
+const quantoViso = (e, d) => `${e.rip[iDiff(d)]}${e.lati ? ' per lato' : ''}${e.tieni ? ` · tieni ${e.tieni} s` : ''}`;
+
+Object.assign(GUIDA, {
+  /* Viso e collo */
+  "Mento indietro contro il muro": { p: "In piedi con schiena e nuca appoggiate al muro, talloni a un palmo dal muro, sguardo in avanti.",
+    m: ["Porta il mento indietro in orizzontale, come per fare il doppio mento, senza abbassare lo sguardo.", "Senti la nuca che scivola verso l'alto lungo il muro: premila piano contro il muro.", "Tieni 3 secondi, poi rilascia senza staccarti dal muro.", "Ogni spinta vale 1."],
+    s: "Muscoli profondi davanti al collo. Riportano la testa sopra le spalle: con la testa avanti la linea della mandibola si perde nel collo.", e: "Inclinare la testa in su o in giù, o staccare le spalle dal muro.", f: "Senza muro, e tieni solo 1 secondo." },
+  "Spinta della fronte": { p: "In piedi, schiena dritta, palmo di una mano appoggiato sulla fronte.",
+    m: ["Spingi la testa in avanti contro la mano. La mano resiste: la testa non si muove.", "Parti piano e arriva a metà della tua forza in 2 secondi, poi tienila.", "Respira normalmente per tutto il tempo.", "Rilascia piano. Ogni spinta vale 1."],
+    s: "Davanti e ai lati del collo, sotto la mandibola.", e: "Spingere al massimo o di scatto, e trattenere il fiato.", f: "Un quarto della forza." },
+  "Spinta della nuca": { p: "In piedi, schiena dritta, mani intrecciate dietro la nuca.",
+    m: ["Spingi la testa indietro contro le mani. Le mani resistono: la testa resta dritta, sguardo in avanti.", "Arriva a metà della forza in 2 secondi e tienila.", "Mento leggermente indietro, non verso l'alto.", "Rilascia piano. Ogni spinta vale 1."],
+    s: "Dietro al collo e tra le scapole: il collo diventa più spesso e la testa sta più su.", e: "Inarcare la schiena o guardare in alto.", f: "Un quarto della forza." },
+  "Spinta laterale della testa": { p: "In piedi, schiena dritta, palmo destro sopra l'orecchio destro.",
+    m: ["Spingi la testa verso destra contro la mano. La mano resiste: la testa resta dritta.", "Arriva a metà della forza in 2 secondi e tienila.", "Spalle basse e ferme.", "Fai tutte le ripetizioni da un lato, poi cambia mano e lato. Ogni spinta vale 1 per quel lato."],
+    s: "Ai lati del collo, sotto l'orecchio.", e: "Alzare la spalla verso l'orecchio o inclinare la testa.", f: "Un quarto della forza." },
+  "Mandibola in avanti": { p: "In piedi, schiena dritta, labbra chiuse e denti appena separati.",
+    m: ["Alza lo sguardo verso il punto dove soffitto e muro si incontrano.", "Porta la mandibola in avanti, finché i denti di sotto arrivano davanti a quelli di sopra.", "Tieni 5 secondi: senti tirare sotto il mento e lungo il collo.", "Riporta la mandibola indietro e lo sguardo in avanti. Ogni spinta vale 1."],
+    s: "Sotto il mento e davanti al collo.", e: "Se la mandibola scrocchia o fa male davanti alle orecchie, salta questo esercizio.", f: "Sguardo dritto in avanti e mandibola avanti solo a metà." },
+  "Lingua al palato": { p: "In piedi, schiena dritta, labbra chiuse, denti appena a contatto.",
+    m: ["Appoggia tutta la lingua sul palato, dalla punta (subito dietro i denti di sopra) fino alla parte di fondo.", "Premi forte verso l'alto per 5 secondi.", "Rilascia per 2 secondi lasciando la lingua appoggiata.", "Ogni spinta vale 1. Durante il giorno tieni la lingua così, appoggiata senza premere: è la posizione giusta da riposo."],
+    s: "Sotto il mento: i muscoli lì si contraggono e la pelle si tende.", e: "Stringere i denti o spingere la lingua contro i denti invece che verso l'alto.", f: "Solo la metà davanti della lingua." },
+  "Bocca aperta contro il pugno": { p: "In piedi, schiena dritta, pugno appoggiato sotto il mento, gomito vicino al petto.",
+    m: ["Prova ad aprire la bocca: il pugno spinge in su e lo impedisce.", "Tieni la spinta 5 secondi, a metà forza.", "Testa dritta: non si piega né avanti né indietro.", "Rilascia. Ogni spinta vale 1."],
+    s: "I muscoli sotto il mento che aprono la bocca, e un po' tutto il collo.", e: "Spingere troppo forte, o farlo con la mandibola che scrocchia o fa male.", f: "Meno forza col pugno." },
+  "Collo teso": { p: "In piedi, schiena dritta, davanti allo specchio.",
+    m: ["Tira gli angoli della bocca in basso e indietro, come per una smorfia di disgusto.", "Vedrai comparire le corde sulla parte davanti del collo: tieni 4 secondi.", "Rilassa il viso del tutto per 2 secondi.", "Ogni contrazione vale 1."],
+    s: "Il platisma, il muscolo sottile che copre il davanti del collo e arriva alla mandibola.", e: "Alzare le spalle o stringere i denti.", f: "Tieni 2 secondi." },
+  "Guance risucchiate": { p: "In piedi, davanti allo specchio.",
+    m: ["Risucchia le guance verso l'interno tra i denti, labbra a pesce.", "Mantenendo le guance dentro, prova a sorridere tirando gli angoli della bocca verso l'alto.", "Tieni 4 secondi, poi rilassa.", "Ogni contrazione vale 1."],
+    s: "Le guance, il muscolo che le tira contro i denti.", e: "Mordersi l'interno delle guance.", f: "Solo le guance in dentro, senza sorriso." },
+  "Sorriso alto": { p: "In piedi davanti allo specchio, polpastrelli appoggiati sugli zigomi.",
+    m: ["Sorridi il più largo possibile a labbra chiuse.", "Spingi le guance verso gli occhi, contro le dita che fanno una leggera resistenza verso il basso.", "Tieni 4 secondi, poi rilassa del tutto.", "Ogni sorriso vale 1."],
+    s: "Sopra le guance e sotto gli occhi, sugli zigomi.", e: "Strizzare forte gli occhi o aggrottare la fronte.", f: "Senza dita." },
+  "O e I esagerate": { p: "In piedi davanti allo specchio, testa dritta.",
+    m: ["Fai una O lunghissima: labbra in avanti e strette, guance in dentro.", "Passa a una I larghissima: angoli della bocca indietro verso le orecchie, collo che si tende.", "Alterna a ritmo, con movimenti ampi ma senza scatti.", "Ogni coppia O e I vale 1."],
+    s: "Tutto intorno alla bocca e ai lati del viso.", e: "Movimenti piccoli: il lavoro sta nell'ampiezza.", f: "Più lente." },
+});
+
+/* Cosa aspettarsi: detto chiaro, per non allenarsi su promesse sbagliate. */
+const VISO_ONESTO = [
+  { t: 'La definizione viene soprattutto dal grasso', d: 'Una mandibola spigolosa si vede quando c\'è poco grasso sul viso e sotto il mento. Lo decidono l\'allenamento completo, il cibo e il sonno. Questi esercizi non bruciano grasso in quel punto.' },
+  { t: 'Il collo si allena davvero', d: 'Le spinte rinforzano e ingrossano i muscoli del collo come ogni altro muscolo. In qualche mese il collo diventa più spesso e la testa sta più dritta sopra le spalle. È l\'effetto più visibile.' },
+  { t: 'La postura cambia subito il profilo', d: 'Con la testa in avanti la mandibola si confonde col collo. Mento indietro e lingua al palato la fanno risaltare già mentre li fai, e col tempo diventano abitudine.' },
+  { t: 'I muscoli del viso: prove poche ma positive', d: 'In uno studio piccolo, chi ha fatto esercizi per il viso ogni giorno per 20 settimane aveva le guance più piene e toniche. Gli studi sono pochi e piccoli: è un aiuto, non una trasformazione.' },
+  { t: 'Cosa ho lasciato fuori', d: 'Niente gomme dure da masticare, perché affaticano l\'articolazione della mandibola. Niente promesse di cambiare la forma delle ossa: da adulti non succede.' },
+];
+
 const ZONE_TUTTO = ['anche', 'spalle', 'collo', 'schiena', 'polsi', 'gambe'];
 const FOCUS = {
   tutto: { l: 'Tutto il corpo', z: ZONE_TUTTO },
@@ -1018,7 +1087,7 @@ function componiPausa(durata, focus, rot) {
 
 /* ---------- Stato ---------- */
 const PAUSA_BASE = { ciclo: 50, focus: 'tutto' };
-const PROFILO_BASE = { livelli: { ...LIVELLI_BASE }, prossima: 'U', settimana: 2, programma: 3, difficolta: 'facile', pausa: { ...PAUSA_BASE } };
+const PROFILO_BASE = { livelli: { ...LIVELLI_BASE }, prossima: 'U', settimana: 2, programma: 3, difficolta: 'facile', viso: 'facile', pausa: { ...PAUSA_BASE } };
 // studio: timer di studio in corso su questo dispositivo { id, inizio, fine, min, pausa, avvisato }
 const S = { vista: 'oggi', modo: 'carico', db: null, dl: null, giorni: {}, profilo: clone(PROFILO_BASE), sessione: null, riepilogo: null, studio: null, ui: {} };
 // Ponte con l'app Android (presente solo quando la pagina gira dentro l'APK)
@@ -1048,6 +1117,7 @@ function normalizzaProfilo(p) {
   if (vecchio) { p.programma = 3; p.settimana = 2; }
   if (!SESSIONI[p.prossima]) p.prossima = 'U';
   if (!DIFF.some(d => d.k === p.difficolta)) p.difficolta = 'facile';
+  if (!DIFF.some(d => d.k === p.viso)) p.viso = 'facile';
   return p;
 }
 function lsGet(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } }
@@ -1252,6 +1322,7 @@ function vOggi() {
     cardInstalla(),
     cardStudioOggi(),
     S.sessione ? cardInCorso() : cardProssima(g),
+    cardViso(),
     cardTestFisici(),
     cardSettimana());
 }
@@ -1394,11 +1465,11 @@ function cardSettimana() {
     h('div', { class: 'week' }, L.map((l, i) => {
       const d = new Date(lun); d.setDate(lun.getDate() + i);
       const iso = isoGiorno(d), g = S.giorni[iso] || {};
-      const ns = Object.keys(g.sessioni || {}).length, np = Object.keys(g.pause || {}).length;
+      const ns = Object.keys(g.sessioni || {}).length, np = Object.keys(g.pause || {}).length, nv = Object.keys(g.viso || {}).length;
       return h('div', { class: 'wd' + (iso === oggi ? ' oggi' : '') }, h('span', { class: 'l' }, l), h('span', { class: 'n' }, d.getDate()),
-        h('span', { class: 'm' }, ns ? h('span', { class: 's' }) : null, np ? h('span', { class: 'p' }) : null));
+        h('span', { class: 'm' }, ns ? h('span', { class: 's' }) : null, nv ? h('span', { class: 'v' }) : null, np ? h('span', { class: 'p' }) : null));
     })),
-    h('div', { class: 'legend' }, h('span', null, h('i', { class: 's' }), 'allenamento'), h('span', null, h('i', { class: 'p' }), 'pausa attiva')));
+    h('div', { class: 'legend' }, h('span', null, h('i', { class: 's' }), 'allenamento'), h('span', null, h('i', { class: 'v' }), 'viso e collo'), h('span', null, h('i', { class: 'p' }), 'pausa attiva')));
 }
 
 /* ---------- Vista: Allenamento ---------- */
@@ -1494,6 +1565,8 @@ function apriGuida(quale) {
   const def = SESSIONI.U;
   const sezioni = quale === 'pause'
     ? Object.keys(ZONE).map(z => gruppo(ZONE[z], MOBILITA.filter(e => e.z === z).map(e => e.n)))
+    : quale === 'viso'
+    ? [...new Set(VISO.map(e => e.z))].map(z => gruppo(z, VISO.filter(e => e.z === z).map(e => e.n)))
     : [gruppo('Mobilità attiva', RISC.map(k => FISSI[k].nome)),
        ...def.forza.map(k => gruppo(SCALE[k].nome, SCALE[k].livelli.map(l => l.n), `dal più facile · ${SCALE[k].rip.join(' / ')}${SCALE[k].tipo === 'sec' ? ' s' : ' rip'}`)),
        gruppo('Mobilità con forza', [FISSI.cosacco.nome, FISSI.squatAttivo.nome, ...SCALE.presa.livelli.map(l => l.n), FISSI.handgrip.nome]),
@@ -1504,7 +1577,8 @@ function apriGuida(quale) {
       h('div', null, h('p', { class: 'eyebrow' }, 'Guida'), h('h2', null, 'Come si fanno gli esercizi')),
       h('button', { class: 'btn ghost sm', type: 'button', id: 'gu-chiudi', onclick: () => chiudiOverlay() }, 'Chiudi')),
     h('div', { class: 'chips', role: 'group', 'aria-label': 'Quali esercizi' },
-      h('button', { type: 'button', id: 'gu-allena', 'aria-pressed': String(quale !== 'pause'), onclick: () => apriGuida('allena') }, 'Allenamento'),
+      h('button', { type: 'button', id: 'gu-allena', 'aria-pressed': String(quale !== 'pause' && quale !== 'viso'), onclick: () => apriGuida('allena') }, 'Allenamento'),
+      h('button', { type: 'button', id: 'gu-viso', 'aria-pressed': String(quale === 'viso'), onclick: () => apriGuida('viso') }, 'Viso'),
       h('button', { type: 'button', id: 'gu-pause', 'aria-pressed': String(quale === 'pause'), onclick: () => apriGuida('pause') }, 'Pause')),
     h('p', { class: 'small' }, 'Tocca un esercizio per leggere come si fa. I numeri accanto alle scale sono le ripetizioni per Facile, Medio e Difficile. Se senti dolore (non fatica) fermati e passa alla versione più facile.'),
     sezioni));
@@ -2345,6 +2419,161 @@ function risultatoPausa(rt, mosso, daTimer, riposo) {
       h('button', { class: 'btn block' + (daTimer ? ' ghost' : ''), type: 'button', id: 'pa-fine', onclick: () => chiudiOverlay() }, 'Chiudi'))));
 }
 
+/* ---------- Viso e collo: routine quotidiana guidata ---------- */
+function visoDi(iso) { return Object.values((S.giorni[iso] || {}).viso || {}); }
+// Giorni di fila con la routine: conta da oggi, o da ieri se oggi non l'hai ancora fatta.
+function visoDiFila() {
+  const d = new Date();
+  if (!visoDi(isoGiorno(d)).length) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (visoDi(isoGiorno(d)).length && n < 3650) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function cardViso() {
+  const dv = S.profilo.viso, fatto = visoDi(isoGiorno()).length, fila = visoDiFila();
+  const aperte = S.ui.guide || (S.ui.guide = {});
+  const onesto = h('details', { class: 'come', open: !!aperte.visoOnesto }, h('summary', null, 'Cosa aspettarsi'),
+    h('div', { class: 'guida' }, VISO_ONESTO.map(x => h('p', null, h('b', null, x.t + '. '), x.d))));
+  onesto.addEventListener('toggle', () => { (S.ui.guide || (S.ui.guide = {})).visoOnesto = onesto.open; });
+  return h('section', { class: 'card' },
+    h('div', { class: 'sec-t', style: 'padding-top:0' }, h('h2', null, 'Viso e collo'),
+      fatto ? h('span', { class: 'pill good' }, 'Fatto oggi') : h('span', { class: 'small mono' }, 'ogni giorno')),
+    h('p', { class: 'small' }, `${VISO.length} esercizi in piedi davanti allo specchio, guidati dal timer: collo, sotto il mento e viso. Circa ${minutiViso(dv)} minuti.${fila > 1 ? ` Sei a ${fila} giorni di fila.` : ''}`),
+    h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Difficoltà'),
+      chips('viso-diff', DIFF.map(d => ({ v: d.k, l: d.l })), dv, v => { S.profilo.viso = v; scriviProfilo(); render(); })),
+    h('div', { class: 'row-btns' },
+      h('button', { class: 'btn' + (fatto ? ' ghost' : ''), type: 'button', id: 'viso-via', onclick: eseguiViso }, fatto ? 'Rifalla' : 'Inizia'),
+      h('button', { class: 'btn ghost', type: 'button', id: 'viso-guida', onclick: () => apriGuida('viso') }, 'Come si fanno')),
+    onesto);
+}
+function eseguiViso() {
+  audio(); tieniAcceso(true);
+  const dv = S.profilo.viso, n = VISO.length;
+  const fasi = VISO.flatMap((e, i) => [{ tipo: 'prep', e, i, sec: PREP_VISO }, { tipo: 'lav', e, i, sec: durataViso(e, dv) }]);
+  const totale = fasi.reduce((a, f) => a + f.sec, 0), previsto = fasi.filter(f => f.tipo === 'lav').reduce((a, f) => a + f.sec, 0);
+  let j = 0, fineFase = 0, ferma = null, mosso = 0, int = null, chiuso = false, segno = '', esGuida = null;
+  const elM1 = h('span'), elM2 = h('span'), elZ = h('p', { class: 'mob-z' }), elN = h('h2', { class: 'mob-n' });
+  const elLato = h('span', { class: 'pill mob-lato' }), elT = h('div', { class: 'mob-t' }), elFase = h('p', { class: 'viso-fase' }), elC = h('p', { class: 'mob-c' }), elProg = h('i');
+  const elG = h('details', { class: 'come', open: leggiGuidaPausa() }, h('summary', null, 'Come si fa'), h('div'));
+  elG.addEventListener('toggle', () => { try { localStorage.setItem(LS_GUIDA_PAUSA, elG.open ? '1' : '0'); } catch {} });
+  const box = h('div', { class: 'tm' }, h('div', { class: 'meta' }, elM1, elM2), elZ, elN, elLato, elT, elFase, elC, elG, h('div', { class: 'prog' }, elProg));
+  const elNext = h('p', { class: 'small', style: 'text-align:center' });
+  const restante = () => (ferma != null ? ferma : fineFase - performance.now()) / 1000;
+  const bPausa = h('button', { class: 'btn ghost', type: 'button', id: 'vi-pausa', onclick: () => {
+    if (ferma == null) { ferma = fineFase - performance.now(); bPausa.textContent = 'Riprendi'; }
+    else { fineFase = performance.now() + ferma; ferma = null; bPausa.textContent = 'Pausa'; }
+    disegna();
+  } }, 'Pausa');
+  // Dove sei dentro l'esercizio: lato, ripetizione, contrazione o rilascio.
+  function punto(f, left) {
+    const e = f.e, rip = e.rip[iDiff(dv)], perLato = rip * e.t, el = clamp(f.sec - left, 0, f.sec - .001);
+    const lato = e.lati && el >= perLato ? 1 : 0, dentro = el - lato * perLato;
+    const r = Math.min(rip - 1, Math.floor(dentro / e.t)), q = dentro - r * e.t;
+    const fase = e.tieni ? (q < e.tieni ? 'tieni' : 'rilascia') : (q < e.t / 2 ? 'O' : 'I');
+    const resto = e.tieni ? (q < e.tieni ? e.tieni - q : e.t - q) : 0;
+    return { rip, lato, r, fase, resto };
+  }
+  function disegna() {
+    const f = fasi[j], left = restante(), e = f.e;
+    const passato = fasi.slice(0, j).reduce((a, x) => a + x.sec, 0) + (f.sec - Math.max(0, left));
+    elM1.textContent = `Esercizio ${f.i + 1} di ${n}`;
+    elM2.textContent = `restano ${mmss(totale - passato)}`;
+    elZ.textContent = f.tipo === 'prep' ? 'Preparati · ' + e.z : e.z;
+    elN.textContent = e.n;
+    elC.textContent = e.c;
+    if (esGuida !== e) { esGuida = e; elG.hidden = !GUIDA[e.n]; if (GUIDA[e.n]) elG.lastChild.replaceWith(corpoGuida(GUIDA[e.n])); }
+    elLato.style.visibility = e.lati ? 'visible' : 'hidden';
+    if (f.tipo === 'prep') {
+      box.dataset.t = 'prep';
+      elT.textContent = Math.ceil(Math.max(0, left));
+      elFase.textContent = quantoViso(e, dv);
+      elFase.dataset.f = '';
+      elLato.textContent = 'Un lato alla volta'; elLato.className = 'pill mob-lato acc';
+    } else {
+      const p = punto(f, left);
+      box.dataset.t = 'mob';
+      elT.textContent = `${p.r + 1}/${p.rip}`;
+      elFase.textContent = e.tieni ? (p.fase === 'tieni' ? `Tieni · ${Math.ceil(p.resto)}` : `Rilascia · ${Math.ceil(p.resto)}`) : p.fase;
+      elFase.dataset.f = p.fase === 'rilascia' ? 'giu' : 'su';
+      elLato.textContent = p.lato ? 'Secondo lato' : 'Primo lato'; elLato.className = 'pill mob-lato ' + (p.lato ? 'warn' : 'acc');
+    }
+    elProg.style.transform = `scaleX(${clamp(passato / totale, 0, 1)})`;
+    const nx = VISO[f.i + 1];
+    elNext.textContent = ferma != null ? 'In pausa' : nx ? `Poi: ${nx.n} · ${quantoViso(nx, dv)}` : 'Ultimo esercizio';
+  }
+  function esci() { const f = fasi[j]; if (f && f.tipo === 'lav') mosso += clamp(f.sec - Math.max(0, restante()), 0, f.sec); }
+  function entra(idx) {
+    j = idx;
+    if (j >= fasi.length) return finito();
+    fineFase = performance.now() + fasi[j].sec * 1000; segno = '';
+    if (fasi[j].tipo === 'prep' && j) beep(660, .18, .18);
+    disegna();
+  }
+  function tick() {
+    if (ferma != null) return;
+    const f = fasi[j], left = restante();
+    if (left <= 0) { esci(); entra(j + 1); return; }
+    if (f.tipo === 'prep') {
+      const s = Math.ceil(left);
+      if (s <= 3 && segno !== 'p' + s) { segno = 'p' + s; beep(880, .08, .2); }
+    } else {
+      const p = punto(f, left), k = `${p.lato}-${p.r}-${p.fase}`;
+      if (k !== segno) {
+        const primo = !segno;
+        if (segno && segno[0] !== String(p.lato)) { beep(784, .3, .28); vibra([150, 90, 150]); }
+        else if (p.fase === 'tieni' || p.fase === 'O') { beep(1046, primo ? .3 : .12, .26); if (primo) vibra([200]); }
+        else if (p.fase === 'rilascia') beep(587, .1, .18);
+        segno = k;
+      }
+    }
+    disegna();
+  }
+  function finito() {
+    chiuso = true; clearInterval(int); int = null;
+    if (mosso < 60) { chiudiOverlay(); toast('Esercizi saltati: non registrati.'); return; }
+    beep(1175, .2, .3); setTimeout(() => beep(1397, .35, .3), 240); vibra([300, 120, 300]);
+    registraViso(mosso, mosso >= previsto * .6, dv);
+    const fila = visoDiFila();
+    apriOverlay(h('div', { class: 'ov-body' },
+      h('div', { class: 'res' }, h('p', { class: 'eyebrow' }, 'Viso e collo'), h('div', { class: 'phase' }, 'Fatto'),
+        h('p', { class: 'small' }, `${mmss(mosso)} di esercizi, difficoltà ${nomeDiff(dv).toLowerCase()}.${fila > 1 ? ` ${fila} giorni di fila.` : ''}`),
+        h('p', { class: 'small' }, 'Durante il giorno: lingua appoggiata al palato, mento un po\' indietro, testa sopra le spalle.')),
+      h('div', { style: 'flex:1' }),
+      h('button', { class: 'btn block', type: 'button', id: 'vi-fine', onclick: () => chiudiOverlay() }, 'Chiudi')));
+  }
+  apriOverlay(h('div', { class: 'ov-body' },
+    h('div', { class: 'ov-top' }, h('div', null, h('p', { class: 'eyebrow' }, `Viso e collo · ${nomeDiff(dv)}`), h('h2', null, `Circa ${minutiViso(dv)} minuti`)),
+      h('button', { class: 'btn ghost sm', type: 'button', id: 'vi-chiudi', onclick: () => chiudiOverlay() }, 'Chiudi')),
+    box, elNext,
+    h('div', { class: 'row-btns' }, bPausa,
+      h('button', { class: 'btn ghost', type: 'button', id: 'vi-salta', onclick: () => { esci(); ferma = null; bPausa.textContent = 'Pausa'; entra(j + 1); } }, 'Salta'))),
+  () => {
+    // Chiusa prima della fine: conta se hai fatto almeno un minuto di esercizi.
+    if (chiuso) return;
+    chiuso = true; clearInterval(int); esci();
+    if (mosso >= 60) { registraViso(mosso, mosso >= previsto * .6, dv); render(); toast(`Viso e collo registrato: ${mmss(mosso)} di esercizi.`); }
+  });
+  entra(0);
+  int = setInterval(tick, 200);
+}
+function registraViso(sec, completa, diff) {
+  const d = isoGiorno(), g = giorno(d);
+  g.viso = g.viso || {};
+  g.viso[uid()] = { ts: Date.now(), sec: Math.round(sec), diff, completa };
+  scriviGiorno(d);
+}
+function statisticheViso() {
+  const g7 = ultimiGiorni(7).filter(d => visoDi(isoGiorno(d)).length).length;
+  const g30 = ultimiGiorni(30).filter(d => visoDi(isoGiorno(d)).length).length;
+  const sec7 = ultimiGiorni(7).reduce((a, d) => a + visoDi(isoGiorno(d)).reduce((b, x) => b + (x.sec || 0), 0), 0);
+  const fila = visoDiFila();
+  return h('div', { class: 'stats' },
+    stat(`${g7}/7`, 'giorni negli ultimi 7'),
+    stat(fila, fila === 1 ? 'giorno di fila' : 'giorni di fila'),
+    stat(`${g30}/30`, 'giorni negli ultimi 30'),
+    stat(Math.round(sec7 / 60), 'minuti negli ultimi 7 giorni'));
+}
+
 /* ---------- Vista: Progressi ---------- */
 function vProgressi() {
   const ss = tutteSessioni();
@@ -2357,6 +2586,8 @@ function vProgressi() {
     h('section', { class: 'card' }, h('div', { class: 'sec-t', style: 'padding-top:0' }, h('h2', null, 'Ultimi 14 giorni'), h('span', { class: 'small' }, 'minuti di allenamento')), graficoGiorni(14)),
     diarioGiorni(7),
     cardAggiungi(),
+    h('div', { class: 'sec-t' }, h('h2', null, 'Viso e collo'), h('span', { class: 'small' }, 'ogni giorno')),
+    statisticheViso(),
     h('div', { class: 'stats' },
       stat(ss.length, 'allenamenti totali'), stat(ss.filter(s => s.data.startsWith(mese)).length, 'allenamenti questo mese'),
       stat(durata(ss.reduce((a, x) => a + (x.min || 0), 0)), 'di allenamento in totale'), stat(pauseMese, 'pause attive questo mese')),
@@ -2494,12 +2725,14 @@ function graficoGiorni(n) {
 function diarioGiorni(n) {
   const oggi = isoGiorno(), ieri = isoGiorno(ultimiGiorni(2)[0]);
   return h('section', { class: 'card', style: 'padding-block:4px' }, h('div', { class: 'list' }, ultimiGiorni(n).reverse().map(d => {
-    const iso = isoGiorno(d), ss = allenamentiDi(iso), min = ss.reduce((a, x) => a + (x.min || 0), 0);
+    const iso = isoGiorno(d), ss = allenamentiDi(iso), min = ss.reduce((a, x) => a + (x.min || 0), 0), vi = visoDi(iso).length;
     const quando = iso === oggi ? 'Oggi' : iso === ieri ? 'Ieri' : d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'short' });
     const dettaglio = ss.map(x => x.manuale ? 'segnato a mano' : x.diff ? 'difficoltà ' + nomeDiff(x.diff).toLowerCase() : nomeSessione(x.k)).join(' · ');
     return h('div', { class: 'li' },
       h('div', { style: 'min-width:0' }, h('div', { class: 't' }, quando[0].toUpperCase() + quando.slice(1)), ss.length ? h('div', { class: 'd' }, dettaglio) : null),
-      ss.length ? h('span', { class: 'pill warn' }, min ? `Allenamento ${durata(min)}` : 'Allenamento') : h('span', { class: 'pill mute' }, 'Riposo'));
+      h('div', { style: 'display:flex;flex-direction:column;align-items:flex-end;gap:4px' },
+        ss.length ? h('span', { class: 'pill warn' }, min ? `Allenamento ${durata(min)}` : 'Allenamento') : h('span', { class: 'pill mute' }, 'Riposo'),
+        vi ? h('span', { class: 'pill acc' }, 'Viso e collo') : null));
   })));
 }
 function cardAggiungi() {
