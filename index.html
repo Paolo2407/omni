@@ -981,10 +981,8 @@ const PAUSA_BASE = { ciclo: 50 };
 const PROFILO_BASE = { livelli: { ...LIVELLI_BASE }, prossima: 'U', settimana: 2, programma: 3, difficolta: 'facile', viso: 'facile', pausa: { ...PAUSA_BASE } };
 // studio: timer di studio in corso su questo dispositivo { id, inizio, fine, min, pausa, avvisato }
 const S = { vista: 'oggi', modo: 'carico', db: null, dl: null, giorni: {}, profilo: clone(PROFILO_BASE), sessione: null, riepilogo: null, studio: null, ui: {} };
-// Ponte con l'app Android (presente solo quando la pagina gira dentro l'APK)
-const APP = window.OmniAndroid || null;
 // App web installabile (GitHub Pages): la pagina pubblicata ha il manifest, quella su claude.ai no.
-const PWA = !APP && !!document.querySelector('link[rel="manifest"]');
+const PWA = !!document.querySelector('link[rel="manifest"]');
 // Installazione dell'app web: quando può installarla, Chrome lo segnala con beforeinstallprompt
 // e la pagina mostra il proprio pulsante; altrimenti mostra come farlo dal menu di Chrome.
 const LS_INSTALLA = 'omni-installa-nascosta';
@@ -1050,12 +1048,6 @@ async function scriviProfilo() {
   } else salvaLocale();
 }
 function salvaLocale() {
-  if (APP) {
-    let ok = false;
-    try { ok = APP.salvaDati(JSON.stringify({ giorni: S.giorni, profilo: S.profilo })); } catch { ok = false; }
-    if (!ok) toast('Non salvato sul telefono. Riprova.');
-    return;
-  }
   lsSet(LS_DATI, { giorni: S.giorni, profilo: S.profilo });
 }
 function salvaBozza() { lsSet(LS_BOZZA, S.sessione ? { ...S.sessione, salvata: Date.now() } : null); }
@@ -1131,13 +1123,11 @@ function beep(f = 880, d = .12, v = .22) {
   } catch {}
 }
 function vibra(p) {
-  if (APP) { try { APP.vibra(String(Array.isArray(p) ? p.join(',') : p)); } catch {} return; }
   try { navigator.vibrate && navigator.vibrate(p); } catch {}
 }
 let wakeLock = null, vuoleAcceso = false;
 async function tieniAcceso(on) {
   vuoleAcceso = on;
-  if (APP) { try { APP.schermoAcceso(!!on); } catch {} return; }
   try {
     if (on && !wakeLock && navigator.wakeLock && document.visibilityState === 'visible') {
       wakeLock = await navigator.wakeLock.request('screen');
@@ -2197,7 +2187,6 @@ function riepilogoPause(n) {
   return r;
 }
 function durataEs(e) { return e.lati ? `2 × ${e.s / 2} s` : `${e.s} s`; }
-function notificheApp() { if (!APP) return false; try { return !!APP.notificheAttive(); } catch { return false; } }
 
 // Il blocco è finito e la pausa è in attesa (in modalità libera "fine" vale null finché non premi Fine blocco).
 function inPausa(st) { return !!st && st.fine != null && Date.now() >= st.fine; }
@@ -2230,7 +2219,6 @@ function avviaStudio() {
   const min = +ciclo || 50;
   S.studio = { id: uid(), inizio: t, fine: t + min * 6e4, min, pausa: lunga ? PAUSA_LUNGA : CICLI[min] || 10, n, lunga, avvisato: false };
   salvaStudio();
-  if (APP) { try { APP.studioAvvia(String(S.studio.fine), pausaAttiva(S.studio)); } catch {} }
   render();
   toast(`Buono studio. ${lunga ? 'Pausa lunga' : 'Pausa attiva'} alle ${ora(S.studio.fine)}.`);
 }
@@ -2245,7 +2233,6 @@ function rimandaPausa() {
   const st = S.studio; if (!st) return;
   if (st.libera) { st.fine = null; st.pausa = 0; salvaStudio(); render(); toast('Continui a studiare.'); return; }
   st.fine = Date.now() + 5 * 6e4; st.avvisato = false; salvaStudio();
-  if (APP) { try { APP.studioAvvia(String(st.fine), pausaAttiva(st)); } catch {} }
   render(); toast(`Pausa rimandata alle ${ora(st.fine)}.`);
 }
 // Chiude il blocco di studio in corso e lo registra se è durato almeno 5 minuti.
@@ -2258,7 +2245,6 @@ function chiudiBlocco() {
     scriviGiorno(d);
   }
   S.studio = null; salvaStudio();
-  if (APP) { try { APP.studioFerma(); } catch {} }
 }
 function fermaStudio() { chiudiBlocco(); render(); toast('Timer di studio fermato.'); }
 function tickStudio() {
@@ -2277,11 +2263,8 @@ function tickStudio() {
   document.querySelectorAll('[data-st-prog]').forEach(el => { el.style.transform = `scaleX(${clamp(1 - left * 1000 / (st.fine - st.inizio), 0, 1)})`; });
   if (left > 0 || st.avvisato) return;
   st.avvisato = true; salvaStudio();
-  // Nell'app Android con le notifiche attive suona la notifica; altrimenti suona la pagina.
-  if (!notificheApp()) {
-    beep(784, .25, .3); setTimeout(() => beep(988, .25, .3), 300); setTimeout(() => beep(1175, .45, .3), 600);
-    vibra([400, 150, 400, 150, 400]);
-  }
+  beep(784, .25, .3); setTimeout(() => beep(988, .25, .3), 300); setTimeout(() => beep(1175, .45, .3), 600);
+  vibra([400, 150, 400, 150, 400]);
   toast(`Alzati: ${testoPausa(st)}.`);
   richiediRender();
 }
@@ -2354,14 +2337,13 @@ function cardTimerStudio() {
       h('div', { class: 'st-big', 'data-st-tempo': '' }, mmss((st.fine - Date.now()) / 1000)),
       h('div', { class: 'prog' }, h('i', { 'data-st-prog': '', style: `transform:scaleX(${clamp((Date.now() - st.inizio) / (st.fine - st.inizio), 0, 1)})` })),
       h('p', { class: 'small', style: 'text-align:center' }, `Alle ${ora(st.fine)}: ${st.lunga ? 'pausa lunga, ' : ''}${testoPausa(st)}.`),
-      APP && !notificheApp() ? h('p', { class: 'banner warn' }, 'Le notifiche sono bloccate: la pausa suona solo con l\'app aperta. Consentile per OMNI nelle impostazioni del telefono, sezione App.') : null,
       h('div', { class: 'row-btns' },
         h('button', { class: 'btn ghost', type: 'button', id: 'st-ora', onclick: () => apriPausa(pausaAttiva(st)) }, 'Pausa adesso'),
         h('button', { class: 'btn ghost', type: 'button', id: 'st-ferma', onclick: fermaStudio }, 'Ferma')));
   }
   return h('section', { class: 'card key' },
     h('div', { class: 'stack', style: 'gap:4px' }, h('h2', null, 'Timer di studio'),
-      h('p', { class: 'small' }, APP ? 'Quando il blocco finisce ti arriva una notifica, anche con il telefono bloccato.' : 'Tieni OMNI aperta: quando è ora suona e vibra. Con il telefono bloccato o l\'app chiusa non può avvisarti.')),
+      h('p', { class: 'small' }, 'Tieni OMNI aperta: quando è ora suona e vibra. Con il telefono bloccato o l\'app chiusa non può avvisarti.')),
     h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Studio e pausa'),
       chips('st-ciclo', [...Object.entries(CICLI).map(([s, m]) => ({ v: +s, l: `${s} + ${m} min` })), { v: LIBERA, l: 'Libera' }], imp.ciclo, v => cambiaPausa('ciclo', v)),
       h('p', { class: 'small' }, imp.ciclo === LIBERA ? 'Inizi e finisci tu. Adatta quando entri nel flusso o quando i tempi fissi ti interrompono.'
@@ -2730,7 +2712,6 @@ function vProgressi() {
     h('section', { class: 'card' },
       h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Allenamenti a settimana'),
         chips('imp-sett', [{ v: 2, l: '2' }, { v: 3, l: '3' }], S.profilo.settimana, v => { S.profilo.settimana = v; scriviProfilo(); render(); })),
-      APP ? campoPromemoria() : null,
       PWA && !installata() ? h('div', { class: 'field' }, h('span', { class: 'lab' }, 'App'),
         h('p', { class: 'small' }, 'Installala per averla tra le app del telefono, anche senza internet.'),
         contenutoInstalla('imp')) : null,
@@ -2741,25 +2722,9 @@ function vProgressi() {
           app: 'Salvati in questo telefono. Esporta un backup ogni tanto: se disinstalli l\'app i dati si cancellano.',
           carico: 'Collegamento in corso.' }[S.modo]),
         S.ui.importa ? confermaImporta() : h('div', { class: 'row-btns' },
-          S.dl || APP || PWA ? h('button', { class: 'btn ghost', type: 'button', id: 'imp-backup', onclick: esporta }, 'Esporta backup') : null,
+          S.dl || PWA ? h('button', { class: 'btn ghost', type: 'button', id: 'imp-backup', onclick: esporta }, 'Esporta backup') : null,
           h('button', { class: 'btn ghost', type: 'button', id: 'imp-importa', onclick: () => $('#imp-file').click() }, 'Importa backup')),
         h('input', { type: 'file', id: 'imp-file', accept: 'application/json,.json', hidden: true, onchange: leggiBackup }))));
-}
-function campoPromemoria() {
-  let pr = { attivo: false, ora: '07:30', permesso: true };
-  try { pr = { ...pr, ...JSON.parse(APP.statoPromemoria()) }; } catch {}
-  const imposta = (attivo, ora) => {
-    const [hh, mm] = String(ora || '07:30').split(':').map(Number);
-    try { APP.promemoria(!!attivo, hh || 0, mm || 0); } catch {}
-    render();
-    if (attivo) toast(`Promemoria ogni giorno alle ${ora}.`);
-  };
-  return h('div', { class: 'field' },
-    h('span', { class: 'lab' }, 'Promemoria giornaliero'),
-    chips('imp-prom', [{ v: true, l: 'Attivo' }, { v: false, l: 'Spento' }], !!pr.attivo, v => imposta(v, pr.ora)),
-    h('label', { for: 'imp-ora', class: 'small' }, 'Ora del promemoria'),
-    h('input', { class: 'inp', id: 'imp-ora', type: 'time', value: pr.ora, onchange: e => imposta(pr.attivo, e.target.value) }),
-    pr.attivo && !pr.permesso ? h('p', { class: 'banner warn' }, 'Le notifiche sono bloccate. Consentile per OMNI nelle impostazioni del telefono, sezione App.') : null);
 }
 function leggiBackup(e) {
   const f = e.target.files && e.target.files[0];
@@ -2919,12 +2884,6 @@ function rigaTestFisico(k) {
 }
 async function esporta() {
   const data = JSON.stringify({ app: 'Protocollo OMNI', formato: 1, esportato: new Date().toISOString(), profilo: S.profilo, giorni: S.giorni }, null, 2);
-  if (APP) {
-    let r = 'errore';
-    try { r = APP.salvaBackup(`omni-backup-${isoGiorno()}.json`, data); } catch {}
-    toast(r === 'ok' ? 'Backup salvato nella cartella Download.' : 'Backup non salvato. Riprova.');
-    return;
-  }
   if (PWA) {
     try {
       const a = h('a', { href: URL.createObjectURL(new Blob([data], { type: 'application/json' })), download: `omni-backup-${isoGiorno()}.json` });
@@ -2948,22 +2907,12 @@ $('#stato').addEventListener('click', () => toast({
   app: 'I dati sono salvati nel telefono. Esporta un backup ogni tanto da Progressi.' }[S.modo]));
 
 function modoLocale() {
-  let d = null;
-  if (APP) { try { const t = APP.leggiDati(); d = t ? JSON.parse(t) : null; } catch { d = null; } }
-  else d = lsGet(LS_DATI);
+  const d = lsGet(LS_DATI);
   if (d) { S.giorni = d.giorni || {}; S.profilo = normalizzaProfilo(d.profilo); }
-  S.modo = APP || PWA ? 'app' : 'locale';
+  S.modo = PWA ? 'app' : 'locale';
   // Chiede al browser di non cancellare i dati dell'app web quando lo spazio scarseggia.
   if (PWA && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
-// Usate dall'app Android: tasto indietro e aggiornamento dopo un permesso
-window.omniIndietro = () => {
-  if (!$('#overlay').hidden) { chiudiOverlay(); return true; }
-  if (S.vista !== 'oggi') { vai('oggi'); return true; }
-  return false;
-};
-window.omniAggiorna = () => render();
-window.omniApri = v => { if (VISTE[v]) vai(v); };
 setInterval(tickStudio, 1000);
 async function avvia() {
   const b = lsGet(LS_BOZZA);
@@ -2973,11 +2922,10 @@ async function avvia() {
   if (st && st.inizio && (st.fine || st.libera)) {
     // Un blocco libero mai chiuso da più di 6 ore viene lasciato cadere.
     const vecchio = st.fine != null ? Date.now() - st.fine > 3 * 3600e3 : Date.now() - st.inizio > 6 * 3600e3;
-    if (vecchio) { lsSet(LS_STUDIO, null); if (APP) { try { APP.studioFerma(); } catch {} } }
+    if (vecchio) lsSet(LS_STUDIO, null);
     else { S.studio = st; if (inPausa(st) && !S.sessione) S.vista = 'pause'; }
   }
   render();
-  if (APP) { modoLocale(); risolviPronto(); render(); return; }
   const usa = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
   const [db, user, dl] = await Promise.all([usa('db'), usa('user'), usa('downloads')]);
   S.dl = dl;

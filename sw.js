@@ -1,7 +1,7 @@
 /* Funzionamento offline: i file dell'app restano salvati sul telefono.
    Con la rete si scarica sempre la versione più recente; senza rete si usa quella salvata.
    Versione della cache ed elenco dei file li scrive web/pubblica.py a ogni pubblicazione. */
-const CACHE = 'omni-f62fd08371';
+const CACHE = 'omni-1c3768c0c5';
 const FILES = ["./", "index.html", "manifest.webmanifest", "fonts/Archivo-400-900-latin-ext.woff2", "fonts/Archivo-400-900-latin.woff2", "fonts/IBMPlexMono-400-latin-ext.woff2", "fonts/IBMPlexMono-400-latin.woff2", "fonts/IBMPlexMono-500-latin-ext.woff2", "fonts/IBMPlexMono-500-latin.woff2", "fonts/IBMPlexMono-600-latin-ext.woff2", "fonts/IBMPlexMono-600-latin.woff2", "fonts/fonts.css", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png"];
 
 self.addEventListener('install', e => {
