@@ -298,6 +298,14 @@ p{margin:0}
 .tm .mob-lato{align-self:center;min-height:22px}
 .tm .mob-fase{margin:0;text-align:center;font-weight:700;font-size:17px;padding:8px 12px;border-radius:12px;background:var(--surface-2)}
 .tm .mob-fase[data-f="spingi"]{background:var(--signal);color:var(--surface)}
+/* Allenamento guidato */
+.gd-ob{font-family:var(--f-mono);font-weight:600;font-size:clamp(44px,15vw,72px);line-height:1;text-align:center;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.gd-ob small{font-family:var(--f-body);font-size:16px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:8px}
+.gd-corr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
+.gd-corr .lvl button{width:44px;height:44px;font-size:20px}
+.gd-v{font-family:var(--f-mono);font-weight:600;font-size:24px;min-width:48px;text-align:center}
+.gd-next{gap:2px}
+.btn.gd-big{min-height:62px;font-size:19px}
 .tm .mob-fase[data-f="rilassa"]{background:var(--good-soft)}
 .proto{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px}
 .proto li{padding-left:2px}
@@ -1403,6 +1411,7 @@ function iniziaSessione(k) {
   S.riepilogo = null; S.ui = {};
   salvaBozza(); tieniAcceso(true);
   S.vista = 'allena'; render(); window.scrollTo(0, 0);
+  apriGuidaAllenamento();
 }
 
 function blocco(n, titolo, meta, ...corpo) {
@@ -1471,6 +1480,10 @@ function vPlayer() {
   return h('div', { class: 'stack' },
     h('header', { class: 'vh' }, h('p', { class: 'eyebrow' }, `In corso · iniziata alle ${ora(s.inizio)}`), h('h1', null, def.nome), h('p', { class: 'lead' }, def.tema)),
     s.ridotta ? h('p', { class: 'banner bad' }, `Prontezza ${s.prontezza}%: oggi 2 serie per esercizio, difficoltà facile.`) : null,
+    h('section', { class: 'card key' },
+      h('h3', null, 'Allenamento guidato'),
+      h('p', { class: 'small' }, 'Un esercizio alla volta. Tocchi Fatto, il recupero parte da solo e poi compare l\'esercizio dopo. Gli esercizi a tempo partono con Via e finiscono da soli.'),
+      h('button', { class: 'btn block', type: 'button', id: 'guida-via', onclick: apriGuidaAllenamento }, s.guida ? 'Riprendi la guida' : 'Avvia la guida')),
     cardDifficolta(),
     blocco(1, 'Mobilità attiva', '10 min', h('p', { class: 'small' }, 'Un giro, lento e ampio: muovi ogni articolazione con la forza dei muscoli, fin dove arrivi senza dolore.'), checklist(RISC, s.risc, 'risc')),
     blocco(2, 'Forza', `${n} serie`, h('p', { class: 'small' }, 'Alterna a coppie: 1A e 1B, poi 2A e 2B, poi 3A e 3B. Escursione completa, 2 secondi in discesa. 90 secondi di recupero tra un esercizio e l\'altro.'), def.forza.map((k, i) => esScala(k, CODICI[i]))),
@@ -1548,6 +1561,209 @@ function faseTimer(chiave) {
   let f = TIMER[chiave].fasi;
   if (S.sessione && S.sessione.ridotta) { f = f.slice(0, Math.ceil(f.length / 2)); while (f.length && f[f.length - 1].tipo === 'pausa') f = f.slice(0, -1); }
   return f;
+}
+/* ---------- Allenamento guidato: un esercizio alla volta, recuperi automatici ----------
+   La guida mette in fila tutta la sessione. Fai l'esercizio e tocchi Fatto: il recupero parte da solo
+   e alla fine compare l'esercizio dopo, con un segnale sonoro. Gli esercizi a tempo partono con Via,
+   hanno 5 secondi per mettersi in posizione e finiscono da soli. Le serie si segnano con l'obiettivo:
+   se ne hai fatte di meno le correggi durante il recupero. */
+const PREP_GUIDA = 5;
+function recuperoDi(d) { return d.tipo === 'sec' || d.tipo === 'min' ? 60 : 90; }
+function passiGuida(s) {
+  const def = SESSIONI[s.k], P = [];
+  RISC.forEach((k, i) => P.push({ b: 'Mobilità attiva', src: 'risc', k, i, rec: 0 }));
+  // Forza a coppie: 1A, 1B, 1A, 1B... con il recupero dopo ogni esercizio.
+  for (let c = 0; c < def.forza.length; c += 2) {
+    const coppia = def.forza.slice(c, c + 2), n = Math.max(...coppia.map(k => s.es[k].serie.length));
+    for (let j = 0; j < n; j++) for (const k of coppia) if (j < s.es[k].serie.length)
+      P.push({ b: 'Forza', src: 'es', k, j, codice: CODICI[def.forza.indexOf(k)], rec: recuperoDi(SCALE[k]) });
+  }
+  for (const k of def.mobForza) s.es[k].serie.forEach((_, j) => P.push({ b: 'Mobilità con forza', src: 'es', k, j, rec: recuperoDi(SCALE[k] || FISSI[k]) }));
+  // Sinergia: i quattro esercizi di fila senza fermarsi, 90 secondi dopo ogni giro tranne l'ultimo.
+  for (let g = 0; g < def.giri; g++) def.sinergia.forEach((k, i) =>
+    P.push({ b: 'Sinergia', src: 'sin', k, g, i, rec: i === def.sinergia.length - 1 && g < def.giri - 1 ? 90 : 0 }));
+  DEFAT.forEach((k, i) => P.push({ b: 'Defaticamento', src: 'defat', k, i, rec: 0 }));
+  return P;
+}
+function infoPasso(s, p) {
+  const sc = SCALE[p.k] || FISSI[p.k], e = p.src === 'es' ? s.es[p.k] : null;
+  const lv = e && sc.livelli ? sc.livelli[e.liv] : null;
+  const diff = (e && e.diff) || s.diff, val = sc.rip[iDiff(diff)];
+  const tempo = sc.tipo === 'sec' || sc.tipo === 'min';
+  const braccio = p.k === 'presa' && e && e.liv >= 2;
+  const lati = tempo && (sc.lato === 'per lato' || braccio);
+  const sec = tempo ? val * (sc.tipo === 'min' ? 60 : 1) * (lati ? 2 : 1) : 0;
+  const unita = (UNITA[sc.tipo] || 'rip') + (braccio ? ' per braccio' : sc.lato ? ' ' + sc.lato : '');
+  return { sc, e, lv, diff, val, tempo, lati, braccio, sec, unita, nome: lv ? lv.n : sc.nome, cue: lv ? lv.c : sc.c };
+}
+function passoFatto(s, p) {
+  if (p.src === 'risc') return !!s.risc[p.i];
+  if (p.src === 'defat') return !!s.defat[p.i];
+  if (p.src === 'sin') return !!s.giri[p.g];
+  return s.es[p.k].serie[p.j] !== '';
+}
+function segnaPasso(s, p, valore) {
+  if (p.src === 'risc') s.risc[p.i] = true;
+  else if (p.src === 'defat') s.defat[p.i] = true;
+  else if (p.src === 'sin') { if (p.i === SESSIONI[s.k].sinergia.length - 1) s.giri[p.g] = true; }
+  else s.es[p.k].serie[p.j] = String(valore);
+  salvaBozza();
+}
+function apriGuidaAllenamento() {
+  const s = S.sessione; if (!s) return;
+  audio(); tieniAcceso(true); fermaRecupero();
+  const def = SESSIONI[s.k], P = passiGuida(s);
+  let idx = s.guida != null ? clamp(s.guida, 0, P.length) : (() => { const i = P.findIndex(p => !passoFatto(s, p)); return i < 0 ? P.length : i; })();
+  let stato = idx >= P.length ? 'fine' : 'es', fine = 0, tot = 0, ferma = null, bip = null, lato = 0, appena = null, int = null;
+  let elT = null, elBar = null, elFase = null, bPausa = null;
+  const root = h('div', { class: 'ov-body' });
+  const restante = () => (ferma != null ? ferma : fine - performance.now()) / 1000;
+  const testa = (eyebrow, titolo) => h('div', { class: 'ov-top' },
+    h('div', null, h('p', { class: 'eyebrow' }, eyebrow), h('h2', null, titolo)),
+    h('button', { class: 'btn ghost sm', type: 'button', id: 'gd-chiudi', onclick: () => chiudiOverlay() }, 'Chiudi'));
+  const contatore = p => p.src === 'es' ? `Serie ${p.j + 1} di ${s.es[p.k].serie.length}`
+    : p.src === 'sin' ? `Giro ${p.g + 1} di ${def.giri} · ${p.i + 1} di ${def.sinergia.length}`
+    : `Esercizio ${p.i + 1} di ${p.src === 'risc' ? RISC.length : DEFAT.length}`;
+  const obiettivo = I => h('div', { class: 'gd-ob' }, String(I.val), h('small', null, I.unita));
+  const avanzamento = () => h('div', { class: 'prog' }, h('i', { style: `transform:scaleX(${clamp(idx / P.length, 0, 1)})` }));
+  function bottonePausa() {
+    bPausa = h('button', { class: 'btn ghost', type: 'button', id: 'gd-pausa', onclick: () => {
+      if (ferma == null) { ferma = fine - performance.now(); bPausa.textContent = 'Riprendi'; }
+      else { fine = performance.now() + ferma; ferma = null; bPausa.textContent = 'Pausa'; }
+      aggiorna();
+    } }, ferma == null ? 'Pausa' : 'Riprendi');
+    return bPausa;
+  }
+  function testoFase() {
+    if (stato === 'prep') return 'Preparati';
+    const I = infoPasso(s, P[idx]);
+    if (!I.lati) return 'Tieni';
+    return I.braccio ? (lato ? 'Secondo braccio' : 'Primo braccio') : (lato ? 'Secondo lato' : 'Primo lato');
+  }
+  function aggiorna() {
+    const left = restante();
+    if (elT) elT.textContent = mmss(left);
+    if (elBar) elBar.style.transform = `scaleX(${clamp(left / tot, 0, 1)})`;
+    if (elFase) elFase.textContent = ferma != null ? 'In pausa' : testoFase();
+  }
+  // Correzione della serie appena fatta, durante il recupero: si parte dall'obiettivo.
+  function correzione(pa) {
+    if (!pa || pa.src !== 'es') return null;
+    const e = s.es[pa.k], sec = (SCALE[pa.k] || FISSI[pa.k]).tipo === 'sec', passo = sec ? 5 : 1;
+    const elV = h('span', { class: 'gd-v' }, e.serie[pa.j] || '0');
+    const cambia = d => { const v = clamp((parseInt(e.serie[pa.j], 10) || 0) + d, 0, 999); e.serie[pa.j] = String(v); elV.textContent = v; salvaBozza(); };
+    return h('div', { class: 'gd-corr' },
+      h('span', { class: 'small' }, sec ? 'Secondi tenuti nella serie appena fatta' : 'Ripetizioni della serie appena fatta'),
+      h('div', { class: 'lvl' },
+        h('button', { type: 'button', id: 'gd-meno', 'aria-label': sec ? '5 secondi in meno' : 'Una in meno', onclick: () => cambia(-passo) }, '−'),
+        elV,
+        h('button', { type: 'button', id: 'gd-piu', 'aria-label': sec ? '5 secondi in più' : 'Una in più', onclick: () => cambia(passo) }, '+')));
+  }
+  function mostra() {
+    elT = elBar = elFase = null;
+    if (stato === 'fine') return schermoFine();
+    if (stato === 'rec') return schermoRecupero();
+    const p = P[idx], I = infoPasso(s, p);
+    const prec = p.src === 'es' ? ultimaVolta(p.k, I.e.liv) : null;
+    const inCorso = stato === 'prep' || stato === 'tempo';
+    if (inCorso) { elT = h('div', { class: 'mob-t' }); elFase = h('p', { class: 'mob-fase', 'data-f': stato === 'tempo' ? 'spingi' : '' }); elBar = h('i'); }
+    const box = h('div', { class: 'tm', 'data-t': stato === 'tempo' ? 'lavoro' : 'es' },
+      h('div', { class: 'meta' }, h('span', null, p.b), h('span', null, `${idx + 1} / ${P.length}`)),
+      h('p', { class: 'mob-z' }, (p.codice ? p.codice + ' · ' : '') + contatore(p)),
+      h('h2', { class: 'mob-n' }, I.nome),
+      inCorso ? [elFase, elT, h('div', { class: 'prog' }, elBar)] : obiettivo(I),
+      I.cue ? h('p', { class: 'mob-c' }, I.cue) : null,
+      !inCorso && p.src === 'sin' && p.rec === 0 && p.i < def.sinergia.length - 1 ? h('p', { class: 'small', style: 'text-align:center' }, 'Poi subito il prossimo, senza recupero.') : null,
+      prec && !inCorso ? h('p', { class: 'small', style: 'text-align:center' }, 'Ultima volta ', h('b', null, prec.join(' · '))) : null,
+      inCorso ? null : comeSiFa(I.nome, 'gd-' + p.k));
+    let azioni;
+    if (stato === 'prep' || stato === 'tempo') azioni = [
+      h('button', { class: 'btn block gd-big', type: 'button', id: 'gd-fatto', onclick: () => stato === 'prep' ? inizioTempo() : fineTempo(true) }, stato === 'prep' ? 'Parti subito' : 'Ho finito'),
+      h('div', { class: 'row-btns' }, bottonePausa(), h('button', { class: 'btn ghost', type: 'button', id: 'gd-salta', onclick: () => vaiA(idx + 1) }, 'Salta'))];
+    else azioni = [
+      I.tempo ? h('button', { class: 'btn block gd-big', type: 'button', id: 'gd-via', onclick: via }, `Via · ${mmss(I.sec)}`)
+        : h('button', { class: 'btn block gd-big', type: 'button', id: 'gd-fatto', onclick: () => completa(I.val) }, 'Fatto'),
+      h('div', { class: 'row-btns' },
+        h('button', { class: 'btn ghost', type: 'button', id: 'gd-indietro', disabled: idx === 0, onclick: () => vaiA(idx - 1) }, 'Indietro'),
+        h('button', { class: 'btn ghost', type: 'button', id: 'gd-salta', onclick: () => vaiA(idx + 1) }, 'Salta'))];
+    root.replaceChildren(testa('Allenamento guidato', def.nome), box, avanzamento(), ...azioni);
+    if (inCorso) aggiorna();
+  }
+  function schermoRecupero() {
+    const nx = P[idx], I = infoPasso(s, nx);
+    elT = h('div', { class: 'big' }); elBar = h('i');
+    const box = h('div', { class: 'tm', 'data-t': 'pausa' },
+      h('div', { class: 'meta' }, h('span', null, 'Recupero'), h('span', null, `${idx} / ${P.length} fatti`)),
+      h('div', { class: 'phase' }, 'Recupera'), elT, h('div', { class: 'prog' }, elBar),
+      correzione(appena));
+    const poi = h('section', { class: 'card gd-next' },
+      h('span', { class: 'eyebrow' }, 'Poi · ' + (nx.codice ? nx.codice + ' · ' : '') + contatore(nx)),
+      h('span', { style: 'font-weight:700' }, I.nome),
+      h('span', { class: 'small' }, `${I.val} ${I.unita}`));
+    root.replaceChildren(testa('Allenamento guidato', def.nome), box, poi,
+      h('div', { class: 'row-btns' },
+        h('button', { class: 'btn ghost', type: 'button', id: 'gd-piu15', onclick: () => { fine += 15000; tot += 15; aggiorna(); } }, '+15 s'),
+        bottonePausa()),
+      h('button', { class: 'btn block ghost', type: 'button', id: 'gd-salta-rec', onclick: () => { ferma = null; stato = 'es'; mostra(); } }, 'Salta il recupero'));
+    aggiorna();
+  }
+  function schermoFine() {
+    const { fatte, tot: n } = contaSerie();
+    root.replaceChildren(testa('Allenamento guidato', def.nome),
+      h('div', { class: 'res' }, h('p', { class: 'eyebrow' }, 'Allenamento'), h('div', { class: 'phase' }, 'Finito'),
+        h('p', { class: 'small' }, `Serie segnate: ${fatte} di ${n}. Se vuoi controllare i numeri apri la scheda, poi salva.`)),
+      h('div', { style: 'flex:1' }),
+      h('div', { class: 'stack', style: 'gap:8px' },
+        h('button', { class: 'btn block', type: 'button', id: 'gd-salva', onclick: () => { chiudiOverlay(true); terminaSessione(); } }, 'Termina e salva'),
+        h('button', { class: 'btn block ghost', type: 'button', id: 'gd-scheda', onclick: () => chiudiOverlay() }, 'Apri la scheda'),
+        h('button', { class: 'link', type: 'button', id: 'gd-ultimo', style: 'align-self:center', onclick: () => vaiA(P.length - 1) }, 'Torna all\'ultimo esercizio')));
+  }
+  function vaiA(i) {
+    idx = clamp(i, 0, P.length); s.guida = idx; salvaBozza();
+    ferma = null; appena = null; stato = idx >= P.length ? 'fine' : 'es';
+    mostra();
+  }
+  function completa(valore) {
+    const p = P[idx];
+    segnaPasso(s, p, valore);
+    appena = p; ferma = null;
+    idx++; s.guida = idx; salvaBozza();
+    if (idx >= P.length) { stato = 'fine'; beep(1175, .2, .3); setTimeout(() => beep(1397, .35, .3), 240); vibra([300, 120, 300]); return mostra(); }
+    if (p.rec > 0) { stato = 'rec'; tot = p.rec; fine = performance.now() + p.rec * 1000; bip = null; beep(660, .18, .2); vibra([120]); }
+    else { stato = 'es'; beep(880, .12, .2); }
+    mostra();
+  }
+  function via() { audio(); stato = 'prep'; tot = PREP_GUIDA; fine = performance.now() + PREP_GUIDA * 1000; bip = null; ferma = null; mostra(); }
+  function inizioTempo() {
+    const I = infoPasso(s, P[idx]);
+    stato = 'tempo'; tot = I.sec; fine = performance.now() + I.sec * 1000; bip = null; lato = 0; ferma = null;
+    beep(1175, .35, .3); vibra([250]); mostra();
+  }
+  // Tempo tenuto: se si lavora un lato alla volta, conta il lato più corto.
+  function fineTempo(prima) {
+    const I = infoPasso(s, P[idx]), fatto = prima ? clamp(tot - restante(), 0, tot) : tot;
+    let v = fatto;
+    if (I.lati) { const L = tot / 2; v = fatto < L ? fatto : fatto - L; }
+    if (!prima) { beep(1175, .2, .3); setTimeout(() => beep(1397, .3, .3), 240); vibra([200, 100, 200]); }
+    completa(Math.round(prima ? v : I.val));
+  }
+  function tick() {
+    if (ferma != null || !(stato === 'prep' || stato === 'tempo' || stato === 'rec')) return;
+    const left = restante();
+    if (left <= 0) {
+      if (stato === 'prep') return inizioTempo();
+      if (stato === 'tempo') return fineTempo(false);
+      beep(990, .22, .3); setTimeout(() => beep(990, .22, .3), 280); vibra([200, 100, 200]);
+      stato = 'es'; return mostra();
+    }
+    if (stato === 'tempo' && infoPasso(s, P[idx]).lati && !lato && left <= tot / 2) { lato = 1; bip = null; beep(784, .3, .28); vibra([150, 90, 150]); }
+    const sec = Math.ceil(left);
+    if (sec <= 3 && sec !== bip) { bip = sec; beep(880, .08, .22); }
+    aggiorna();
+  }
+  apriOverlay(root, () => { clearInterval(int); int = null; s.guida = idx; salvaBozza(); });
+  mostra();
+  int = setInterval(tick, 200);
 }
 function contaSerie() {
   let fatte = 0, tot = 0;
