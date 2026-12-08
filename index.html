@@ -296,6 +296,9 @@ p{margin:0}
 .tm .mob-c{font-size:15px;text-align:center;max-width:44ch;margin:0 auto}
 .tm .mob-t{font-family:var(--f-mono);font-weight:600;font-size:clamp(60px,20vw,112px);line-height:1;text-align:center;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .tm .mob-lato{align-self:center;min-height:22px}
+.tm .mob-fase{margin:0;text-align:center;font-weight:700;font-size:17px;padding:8px 12px;border-radius:12px;background:var(--surface-2)}
+.tm .mob-fase[data-f="spingi"]{background:var(--signal);color:var(--surface)}
+.tm .mob-fase[data-f="rilassa"]{background:var(--good-soft)}
 .proto{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px}
 .proto li{padding-left:2px}
 .proto b{display:block;font-size:14.5px}
@@ -548,64 +551,38 @@ const TEST_FISICI = {
 };
 
 /* ---------- Pausa attiva: esercizi di mobilità tra un blocco di studio e l'altro ---------- */
-const ZONE = { attiva: 'Attivazione', collo: 'Collo', spalle: 'Spalle e dorso', schiena: 'Schiena', anche: 'Anche', polsi: 'Polsi e avambracci', gambe: 'Caviglie e gambe', chiusura: 'Chiusura' };
+const ZONE = { attiva: 'Attivazione: gambe e circolazione', collo: 'Collo', spalle: 'Spalle e dorso', schiena: 'Schiena', anche: 'Anche', polsi: 'Polsi e avambracci', gambe: 'Caviglie e gambe' };
+// Tre pause fisse al giorno, sempre uguali (CICLO_PAUSE): un minuto per gambe e circolazione, poi allungamenti lunghi
+// sulle zone che la seduta accorcia. Se nella giornata le pause sono più di tre, il ciclo ricomincia.
 // s: secondi totali (con lati: true metà per lato). Tutti in piedi: niente esercizi sdraiati, seduti a terra, in ginocchio o a quattro zampe.
-// Quasi tutti attivi: l'articolazione si muove con la forza dei muscoli, non solo con l'allungamento.
+// svil: true = esercizio di sviluppo con "contrai e rilassa" (allunga, spingi 5 secondi contro, rilassa e vai più in fondo):
+//   per guadagnare mobilità servono tenute statiche o contrai-rilassa, circa 10 minuti a settimana per zona.
+// Gli altri sono mobilità attiva: l'articolazione si muove fino in fondo con la forza dei muscoli.
 const MOBILITA = [
-  { k: 'marcia', z: 'attiva', n: 'Marcia a ginocchia alte', s: 60, c: 'Ginocchia all\'altezza delle anche, braccia che oscillano ampie, busto alto.' },
-  { k: 'jack', z: 'attiva', n: 'Jumping jack', s: 45, c: 'Ritmo sostenuto, atterraggio morbido sulle punte.' },
-  { k: 'squat_aria', z: 'attiva', n: 'Squat a corpo libero', s: 45, c: '2 secondi in discesa, 1 in salita. Talloni a terra, ginocchia in linea con le punte.' },
-  { k: 'polpacci', z: 'attiva', n: 'Sollevamenti sui polpacci', s: 45, c: 'Sali sulle punte in 1 secondo, tieni 1 secondo in alto e scendi in 2.' },
-  { k: 'camminata', z: 'attiva', n: 'Camminata veloce', s: 60, c: 'Giro della casa a passo svelto. Se hai le scale, salile e scendile.' },
+  { k: 'squat_aria', z: 'attiva', n: 'Squat con braccia in alto', s: 60, c: 'Braccia tese sopra la testa, scendi in squat profondo in 2 secondi e risali in 1. Talloni a terra, petto alto.' },
+  { k: 'affondi_alt', z: 'attiva', n: 'Affondi indietro con braccia in alto', s: 60, c: 'Un passo lungo indietro, braccia sopra la testa, stringi il gluteo dietro. Torna su e cambia gamba.' },
+  { k: 'good_morning', z: 'attiva', n: 'Good morning a corpo libero', s: 60, c: 'Mani dietro la testa, ginocchia morbide: anche indietro a schiena piatta finché senti i femorali, poi risali stringendo i glutei.' },
 
-  { k: 'mento', z: 'collo', n: 'Mento indietro', s: 30, c: 'In piedi alto, porta il mento indietro come per fare il doppio mento. 2 secondi e rilascia. Rinforza i muscoli profondi del collo.' },
-  { k: 'collo_iso', z: 'collo', n: 'Isometria del collo', s: 40, c: 'Mano sulla fronte: spingi la testa contro la mano 5 secondi senza muoverla. Poi mano dietro la nuca, poi sui due lati.' },
-  { k: 'collo_rot', z: 'collo', n: 'Cerchi lenti con la testa', s: 40, c: 'Disegna con il naso il cerchio più ampio che riesci, lento e controllato. A metà tempo inverti il verso.' },
-  { k: 'collo_lat', z: 'collo', n: 'Orecchio verso la spalla', s: 60, lati: true, c: 'Inclina la testa di lato e spingi la spalla opposta verso il basso. Respira lento, senza forzare.' },
-  { k: 'elevatore', z: 'collo', n: 'Naso verso l\'ascella', s: 60, lati: true, c: 'Ruota la testa di 45° e abbassa il naso verso l\'ascella. La mano sulla nuca accompagna, non tira.' },
+  { k: 'collo_lat', z: 'collo', svil: true, n: 'Orecchio verso la spalla', s: 120, lati: true, c: 'Inclina la testa di lato, la mano sopra la testa accompagna. Spingi la spalla opposta verso il pavimento.' },
+  { k: 'mento', z: 'collo', n: 'Mento indietro', s: 45, c: 'In piedi alto, porta il mento indietro come per fare il doppio mento. 3 secondi e rilascia. Rinforza i muscoli profondi del collo.' },
 
-  { k: 'appeso', z: 'spalle', n: 'Appeso alla sbarra', s: 40, c: 'Prima 15 secondi rilassato: lascia allungare spalle e schiena. Poi tirati giù con le scapole senza piegare i gomiti, 5-6 volte.' },
-  { k: 'ytw', z: 'spalle', n: 'Y, T e W a busto inclinato', s: 45, c: 'Busto in avanti a 45°, schiena piatta. Braccia a Y, poi a T, poi a W: in ogni posizione stringi le scapole 2 secondi.' },
-  { k: 'scap_push', z: 'spalle', n: 'Piegamenti scapolari al muro', s: 40, c: 'Mani al muro all\'altezza delle spalle, braccia tese: avvicina e allontana le scapole senza piegare i gomiti.' },
-  { k: 'cerchi_braccio', z: 'spalle', n: 'Cerchi lenti con il braccio teso', s: 60, lati: true, c: 'Pugno chiuso e braccio contratto: disegna il cerchio più grande che puoi, lento. Il busto resta fermo.' },
-  { k: 'angeli', z: 'spalle', n: 'Angeli al muro', s: 45, c: 'Schiena e testa al muro, braccia a W. Scivola su e giù tenendo gomiti e polsi vicino al muro.' },
+  { k: 'petto_porta', z: 'spalle', svil: true, n: 'Petto allo stipite', s: 120, lati: true, c: 'Avambraccio sullo stipite, gomito all\'altezza della spalla. Fai un passo avanti e ruota il busto dalla parte opposta.' },
+  { k: 'dorsali_tavolo', z: 'spalle', svil: true, n: 'Dorsali al tavolo', s: 90, c: 'Mani sul bordo del tavolo, cammina indietro: anche indietro, braccia tese, petto che scende verso il pavimento.' },
+  { k: 'torsione_stipite', z: 'spalle', svil: true, n: 'Torsione allo stipite', s: 120, lati: true, c: 'Di fianco a uno stipite: ruota il busto e afferralo con le due mani all\'altezza del petto. Il bacino resta rivolto in avanti.' },
   { k: 'rot_quattro', z: 'spalle', n: 'Rotazione del dorso a busto inclinato', s: 60, lati: true, c: 'Busto in avanti a schiena piatta, una mano sul ginocchio: apri l\'altro braccio verso il soffitto seguendolo con lo sguardo.' },
-  { k: 'ago', z: 'spalle', n: 'Allungamento tra le scapole', s: 40, c: 'Braccia avanti, dita intrecciate: spingi le mani lontano e arrotonda la parte alta della schiena, mento verso il petto.' },
-  { k: 'petto_porta', z: 'spalle', n: 'Petto allo stipite', s: 60, lati: true, c: 'Avambraccio sullo stipite di una porta, gomito all\'altezza della spalla. Ruota il busto dalla parte opposta.' },
-  { k: 'cerchi_spalle', z: 'spalle', n: 'Cerchi con le spalle', s: 30, c: 'Spalle su verso le orecchie, poi indietro e giù, ampie. A metà tempo inverti il verso.' },
 
-  { k: 'bird_dog', z: 'schiena', n: 'Ginocchio al gomito opposto', s: 45, c: 'Mani dietro la testa: porta un ginocchio verso il gomito opposto ruotando il busto, poi alterna. Lento e controllato.' },
-  { k: 'good_morning', z: 'schiena', n: 'Good morning a corpo libero', s: 40, c: 'Mani dietro la testa, ginocchia morbide: porta le anche indietro a schiena piatta finché senti i femorali, poi risali stringendo i glutei.' },
-  { k: 'srotola', z: 'schiena', n: 'Srotolamento in piedi', s: 40, c: 'Mento al petto, scendi lento verso i piedi una vertebra alla volta, gambe tese ma non bloccate. Risali allo stesso modo.' },
-  { k: 'gatto', z: 'schiena', n: 'Gatto e mucca in piedi', s: 45, c: 'Ginocchia piegate, mani sulle cosce: arrotonda la schiena espirando, inarcala inspirando. Una vertebra alla volta.' },
-  { k: 'orso', z: 'schiena', n: 'Inchino a braccia tese', s: 40, c: 'Busto inclinato in avanti a schiena piatta, braccia tese avanti accanto alle orecchie. Tieni fermo e respira.' },
-  { k: 'banana', z: 'schiena', n: 'Allungamento laterale', s: 60, lati: true, c: 'In piedi, braccio sopra la testa, inclinati di lato. Il fianco opposto spinge in fuori.' },
-  { k: 'estensione', z: 'schiena', n: 'Estensione in piedi', s: 30, c: 'Mani sui fianchi, spingi il bacino avanti e inarca piano all\'indietro. Movimenti lenti, non restare in fondo.' },
+  { k: 'gatto', z: 'schiena', n: 'Gatto e mucca in piedi', s: 60, c: 'Ginocchia piegate, mani sulle cosce: arrotonda la schiena espirando, inarcala inspirando. Una vertebra alla volta.' },
 
-  { k: 'affondo_apertura', z: 'anche', n: 'Affondo con rotazione e apertura', s: 60, lati: true, c: 'Affondo lungo, mano opposta a terra accanto al piede davanti. L\'altro braccio sale verso il soffitto, lo sguardo lo segue.' },
-  { k: 'cosacco', z: 'anche', n: 'Squat cosacco', s: 60, c: 'Gambe molto larghe: scendi su una gamba tenendo l\'altra tesa con la punta in alto, poi passa dall\'altra parte. Talloni a terra.' },
-  { k: 'stacco_1g', z: 'anche', n: 'Stacco a una gamba', s: 60, lati: true, c: 'Su una gamba, porta il busto avanti e la gamba libera dietro fino a formare una T, poi risali. Lento, bacino dritto.' },
-  { k: 'cerchi_anca', z: 'anche', n: 'Cerchi con il ginocchio', s: 40, lati: true, c: 'In piedi su una gamba: disegna con il ginocchio cerchi grandi e lenti, nei due versi. Il busto resta fermo.' },
-  { k: 'figura4', z: 'anche', n: 'Figura 4 in piedi', s: 60, lati: true, c: 'Su una gamba, caviglia sul ginocchio opposto: siediti indietro come su una sedia invisibile. Petto alto.' },
-  { k: 'novanta', z: 'anche', n: 'Tergicristallo con la gamba', s: 60, lati: true, c: 'Su una gamba, l\'altro ginocchio alzato a 90°: tieni ferma la coscia e porta il piede verso l\'esterno e verso l\'interno.' },
-  { k: 'affondo_terra', z: 'anche', n: 'Affondo alto per i flessori', s: 60, lati: true, c: 'Affondo con il ginocchio dietro sollevato: stringi il gluteo dietro e porta il bacino avanti, braccio dello stesso lato in alto.' },
-  { k: 'squat_tenuto', z: 'anche', n: 'Squat profondo attivo', s: 45, c: 'Scendi in squat completo, talloni a terra. Spingi le ginocchia in fuori con i gomiti e sposta il peso da un piede all\'altro.' },
+  { k: 'flessori_sedia', z: 'anche', svil: true, n: 'Flessori con il piede sulla sedia', s: 120, lati: true, c: 'Di spalle a una sedia, collo del piede dietro sulla seduta. Stringi il gluteo dietro e porta il bacino avanti, busto dritto.' },
+  { k: 'femorali_sedia', z: 'anche', svil: true, n: 'Femorali sulla sedia', s: 120, lati: true, c: 'Tallone sulla sedia, gamba tesa, punta in su. Porta le anche avanti a schiena piatta finché senti tirare dietro la coscia.' },
+  { k: 'figura4', z: 'anche', svil: true, n: 'Figura 4 in piedi', s: 120, lati: true, c: 'Mani sul tavolo, caviglia sopra il ginocchio d\'appoggio: siediti indietro come su una sedia invisibile, petto alto.' },
+  { k: 'cosacco', z: 'anche', svil: true, n: 'Cosacco tenuto', s: 120, lati: true, c: 'Gambe molto larghe, scendi su una gamba e resta giù: l\'altra tesa con la punta in alto. Mani a terra o su una sedia.' },
+  { k: 'squat_tenuto', z: 'anche', n: 'Squat profondo attivo', s: 60, c: 'Scendi in squat completo, talloni a terra. Spingi le ginocchia in fuori con i gomiti e sposta il peso da un piede all\'altro.' },
+  { k: 'cerchi_anca', z: 'anche', n: 'Cerchi con il ginocchio', s: 60, lati: true, c: 'In piedi su una gamba: disegna con il ginocchio cerchi grandi e lenti, nei due versi. Il busto resta fermo.' },
 
-  { k: 'polsi_terra', z: 'polsi', n: 'Dondolii sui polsi al tavolo', s: 45, c: 'Mani sul tavolo, prima dita in avanti, poi verso di te: sposta piano il peso avanti e indietro. Prepara i polsi a piegamenti e verticale.' },
-  { k: 'avambraccio_rot', z: 'polsi', n: 'Rotazioni dell\'avambraccio', s: 30, c: 'Gomiti a 90° vicino ai fianchi, pugni chiusi: gira i palmi in su e in giù, lento e fino in fondo.' },
-  { k: 'cerchi_polsi', z: 'polsi', n: 'Cerchi con i polsi e mani aperte', s: 30, c: 'Dieci cerchi per verso, poi apri le dita più che puoi e chiudi a pugno forte, più volte.' },
-  { k: 'preghiera', z: 'polsi', n: 'Preghiera e preghiera inversa', s: 40, c: 'Palmi uniti davanti al petto, abbassa le mani tenendoli a contatto. A metà tempo, dorsi uniti con le dita in giù.' },
-  { k: 'polso_flex', z: 'polsi', n: 'Palmo in fuori', s: 40, lati: true, c: 'Braccio teso, palmo in avanti e dita verso il basso. Con l\'altra mano porta piano le dita verso di te.' },
-  { k: 'polso_ext', z: 'polsi', n: 'Pugno in giù', s: 40, lati: true, c: 'Braccio teso, mano chiusa a pugno rivolta in basso. Con l\'altra mano accompagna il pugno verso di te.' },
+  { k: 'polso_flex', z: 'polsi', svil: true, n: 'Palmo in fuori', s: 80, lati: true, c: 'Braccio teso, palmo in avanti e dita verso il basso. Con l\'altra mano porta le dita verso di te.' },
 
-  { k: 'tibiale', z: 'gambe', n: 'Sollevamenti delle punte', s: 40, c: 'Schiena al muro, talloni a 30 cm: solleva le punte dei piedi più che puoi e scendi lento. Rinforza la tibia e protegge le caviglie.' },
-  { k: 'ginocchio_muro', z: 'gambe', n: 'Ginocchio al muro', s: 60, lati: true, c: 'Piede a un palmo dal muro, porta il ginocchio a toccarlo senza alzare il tallone. Avanti e indietro, lento.' },
-  { k: 'equilibrio', z: 'gambe', n: 'Equilibrio su un piede', s: 60, lati: true, c: 'Ginocchio morbido, sguardo fisso. Se è facile chiudi gli occhi: è anche uno dei tuoi test fisici.' },
-  { k: 'polpaccio_muro', z: 'gambe', n: 'Polpaccio al muro', s: 60, lati: true, c: 'Mani al muro, gamba dietro tesa con il tallone a terra. Negli ultimi secondi piega appena il ginocchio.' },
-  { k: 'caviglie', z: 'gambe', n: 'Cerchi con le caviglie', s: 30, lati: true, c: 'Su una gamba, piede sollevato: cerchi ampi e lenti nei due versi.' },
-
-  { k: 'lontano', z: 'chiusura', n: 'Guarda lontano', s: 30, c: 'Fissa un punto ad almeno 6 metri, fuori dalla finestra se puoi. Gli occhi si rilassano dopo lo schermo.' },
-  { k: 'respiro_pausa', z: 'chiusura', n: 'Respiro lento', s: 60, c: 'In piedi, 5 secondi dentro dal naso, 5 fuori. Spalle giù, mandibola morbida.' },
+  { k: 'polpaccio_muro', z: 'gambe', svil: true, n: 'Polpaccio al muro', s: 120, lati: true, c: 'Mani al muro, gamba dietro tesa con il tallone a terra e la punta dritta. Porta le anche verso il muro.' },
 ];
 /* ---------- Come si fanno gli esercizi ----------
    Chiave: il nome dell'esercizio, uguale a quello mostrato nell'app.
@@ -827,64 +804,15 @@ const GUIDA = {
     m: ["Inspira dal naso in 5 secondi: la pancia si gonfia sotto la mano.", "Espira in 5 secondi.", "Continua per tutto il minuto."],
     s: "Abbassa il battito e avvia il recupero.", e: "Alzare le spalle quando inspiri." },
 
-  /* Pausa attiva: attivazione */
-  "Marcia a ginocchia alte": { p: "In piedi, busto alto.",
-    m: ["Cammina sul posto portando ogni ginocchio all'altezza dell'anca.", "Il braccio opposto oscilla in avanti, ampio.", "Ritmo sostenuto, senza saltare."],
-    s: "Scalda anche e cosce e riattiva la circolazione dopo lo stare seduto.", e: "Piegarsi indietro con il busto per alzare il ginocchio." },
-  "Sollevamenti sui polpacci": { p: "In piedi, piedi alla larghezza delle anche. Se vuoi, punte su un gradino e due dita al muro.",
-    m: ["Sali sulle punte in 1 secondo, il più in alto possibile.", "Tieni 1 secondo in alto.", "Scendi in 2 secondi."],
-    s: "Polpacci, caviglie e circolazione delle gambe.", e: "Rimbalzare: la discesa è lenta." },
-  "Camminata veloce": { p: "In piedi, con scarpe o calzini che non scivolano.",
-    m: ["Cammina per casa a passo svelto, braccia che oscillano.", "Se hai le scale, salile e scendile tenendo il corrimano."],
-    s: "Riattiva circolazione e respiro.", e: "Camminare curvo guardando il telefono." },
-
   /* Pausa attiva: collo */
   "Mento indietro": { p: "In piedi, schiena dritta, sguardo in avanti.",
     m: ["Spingi la testa indietro in orizzontale, come per fare il doppio mento, senza abbassare lo sguardo.", "Tieni 2 secondi.", "Rilascia e ripeti."],
     s: "Muscoli profondi davanti al collo: correggono la testa che va in avanti davanti allo schermo.", e: "Inclinare la testa in su o in giù: il movimento è dritto all'indietro." },
-  "Isometria del collo": { p: "In piedi, schiena dritta.",
-    m: ["Mano sulla fronte: spingi la testa contro la mano per 5 secondi, senza muoverla.", "Mano dietro la nuca: spingi indietro 5 secondi.", "Mano sul lato della testa: spingi di lato 5 secondi, poi l'altro lato.", "Ripeti il giro fino alla fine del tempo."],
-    s: "Rinforza il collo in tutte le direzioni.", e: "Spingere al massimo: basta metà forza." },
-  "Cerchi lenti con la testa": { p: "In piedi, spalle rilassate.",
-    m: ["Abbassa il mento verso il petto.", "Ruota la testa disegnando con il naso un cerchio ampio e lento.", "A metà tempo inverti il verso."],
-    s: "Muove il collo in tutte le direzioni.", e: "Andare veloce o lasciar cadere la testa indietro di peso." },
-  "Orecchio verso la spalla": { p: "In piedi, spalle rilassate.",
-    m: ["Inclina la testa portando l'orecchio verso la spalla, senza alzare la spalla.", "Spingi la spalla opposta verso il pavimento, come se reggessi una borsa pesante.", "Respira lento. A metà tempo cambia lato."],
-    s: "Lato del collo e trapezio.", e: "Tirare la testa con la mano." },
-  "Naso verso l'ascella": { p: "In piedi, spalle rilassate.",
-    m: ["Gira la testa di circa 45° verso una spalla.", "Abbassa il naso verso l'ascella di quel lato.", "Appoggia la mano dello stesso lato sulla nuca: accompagna con il suo peso, senza tirare.", "Respira. A metà tempo cambia lato."],
-    s: "Dietro del collo verso la scapola, spesso rigido dopo lo studio.", e: "Forzare fino al dolore: deve essere un allungamento piacevole." },
 
   /* Pausa attiva: spalle e dorso */
   "Appeso alla sbarra": { p: "Presa prona alla larghezza delle spalle, braccia tese, piedi staccati da terra o appena appoggiati.",
     m: ["Per 15 secondi resta rilassato: lascia allungare spalle e schiena.", "Poi, senza piegare i gomiti, tira giù le scapole: il corpo sale di pochi centimetri.", "Rilascia lento e ripeti 5-6 volte."],
     s: "Spalle, dorsali e schiena che si decomprime.", e: "Piegare i gomiti durante le tirate di scapole." },
-  "Y, T e W a busto inclinato": { p: "In piedi, ginocchia morbide, busto inclinato in avanti a 45° a schiena piatta, braccia giù.",
-    m: ["Y: alza le braccia tese in avanti e in alto, pollici in su. Stringi le scapole 2 secondi.", "T: alza le braccia tese di lato. Stringi 2 secondi.", "W: gomiti piegati vicino ai fianchi, portali indietro e stringi 2 secondi.", "Ripeti la sequenza."],
-    s: "Muscoli tra le scapole e dietro delle spalle: tengono le spalle indietro.", e: "Alzare le spalle verso le orecchie." },
-  "Cerchi lenti con il braccio teso": { p: "In piedi, un braccio teso di lato, pugno chiuso stretto.",
-    m: ["Contrai tutto il braccio.", "Disegna il cerchio più grande che puoi, lento: davanti, sopra, dietro e giù.", "Busto fermo. A metà tempo cambia braccio."],
-    s: "Spalla in tutta la sua escursione, controllata dai muscoli.", e: "Girare il busto per fare il cerchio più grande." },
-  "Angeli al muro": { p: "Schiena al muro, piedi a 20-30 cm dal muro. Glutei, schiena e testa appoggiati, braccia a W con gomiti e polsi verso il muro.",
-    m: ["Scivola con le braccia verso l'alto restando a contatto con il muro.", "Sali solo fin dove riesci senza staccare la schiena bassa.", "Torna giù a W stringendo le scapole."],
-    s: "Spalle e parte alta della schiena, contro la postura curva.", e: "Staccare la schiena bassa dal muro per salire di più.", f: "Allontana i piedi dal muro e fai un movimento più corto." },
-  "Petto allo stipite": { p: "In piedi accanto a una porta aperta.",
-    m: ["Appoggia l'avambraccio allo stipite, gomito all'altezza della spalla.", "Fai un piccolo passo avanti e ruota il busto dalla parte opposta.", "Respira. A metà tempo cambia lato."],
-    s: "Petto e davanti della spalla.", e: "Spingere troppo: se senti formicolio nel braccio, torna indietro." },
-  "Cerchi con le spalle": { p: "In piedi, braccia rilassate.",
-    m: ["Porta le spalle su verso le orecchie.", "Poi indietro, avvicinando le scapole.", "Poi giù e avanti, disegnando un cerchio ampio. A metà tempo inverti."],
-    s: "Scioglie spalle e trapezi.", e: "Cerchi piccoli e veloci." },
-
-  /* Pausa attiva: schiena */
-  "Srotolamento in piedi": { p: "In piedi, piedi alla larghezza delle anche, ginocchia morbide.",
-    m: ["Porta il mento al petto.", "Scendi verso i piedi arrotolando la schiena una vertebra alla volta, braccia a penzoloni.", "Risali srotolando dal basso: la testa arriva per ultima."],
-    s: "Tutta la schiena e il dietro delle gambe.", e: "Andare veloce. Se la schiena bassa protesta, piega di più le ginocchia." },
-  "Allungamento laterale": { p: "In piedi, piedi uniti.",
-    m: ["Alza un braccio sopra la testa.", "Inclinati dalla parte opposta, spingendo in fuori il fianco del braccio alzato.", "Respira. A metà tempo cambia lato."],
-    s: "Fianco e dorsale.", e: "Piegarsi in avanti invece che di lato." },
-  "Estensione in piedi": { p: "In piedi, mani sui fianchi o sulla schiena bassa, dita verso il basso.",
-    m: ["Spingi il bacino in avanti e inarca piano all'indietro, guardando in alto.", "Torna dritto.", "Ripeti lento, senza restare in fondo."],
-    s: "Compensa le ore passate piegati in avanti.", e: "Se senti dolore che scende lungo la gamba, fermati." },
 
   /* Pausa attiva: anche */
   "Squat cosacco": { p: "In piedi a gambe molto larghe, punte appena in fuori.",
@@ -893,80 +821,56 @@ const GUIDA = {
   "Cerchi con il ginocchio": { p: "In piedi su una gamba, mano al muro se serve.",
     m: ["Alza l'altro ginocchio all'altezza dell'anca.", "Portalo di lato, poi indietro, poi giù: disegna il cerchio più grande che puoi, lento.", "Metà dei cerchi in un verso e metà nell'altro, poi cambia gamba."],
     s: "L'anca in tutte le direzioni.", e: "Muovere il busto invece dell'anca." },
-  "Figura 4 in piedi": { p: "In piedi su una gamba, mano a un mobile se serve.",
-    m: ["Appoggia la caviglia dell'altra gamba sopra il ginocchio d'appoggio.", "Piega il ginocchio d'appoggio e porta le anche indietro come per sederti.", "Petto alto. Respira, poi cambia lato."],
-    s: "Gluteo della gamba incrociata.", e: "Arrotondare la schiena per scendere di più." },
-
-  /* Pausa attiva: polsi e avambracci */
-  "Rotazioni dell'avambraccio": { p: "In piedi, gomiti piegati a 90° vicino ai fianchi, pugni chiusi.",
-    m: ["Gira i palmi verso l'alto fino in fondo.", "Poi verso il basso fino in fondo.", "Lento; i gomiti non si muovono."],
-    s: "Avambracci e gomiti.", e: "Staccare i gomiti dai fianchi." },
-  "Cerchi con i polsi e mani aperte": { p: "In piedi, braccia avanti.",
-    m: ["Mani a pugno: 10 cerchi con i polsi in un verso e 10 nell'altro.", "Poi apri le dita più che puoi e chiudi a pugno forte, più volte."],
-    s: "Polsi e muscoli delle mani, rigidi dopo tastiera e penna.", e: "Cerchi piccoli e veloci." },
-  "Preghiera e preghiera inversa": { p: "In piedi, palmi uniti davanti al petto, gomiti larghi.",
-    m: ["Abbassa le mani verso la pancia tenendo i palmi a contatto: senti allungare l'interno dei polsi.", "A metà tempo: dorsi delle mani uniti, dita in giù, e alza piano le mani."],
-    s: "Interno ed esterno degli avambracci.", e: "Staccare i palmi per scendere di più." },
-  "Palmo in fuori": { p: "Braccio teso davanti, palmo in avanti, dita verso il basso.",
-    m: ["Con l'altra mano porta piano le dita verso di te.", "Respira. A metà tempo cambia braccio."],
-    s: "Interno dell'avambraccio.", e: "Piegare il gomito." },
-  "Pugno in giù": { p: "Braccio teso davanti, mano a pugno rivolta verso il basso.",
-    m: ["Con l'altra mano accompagna il pugno verso di te.", "Respira. A metà tempo cambia braccio."],
-    s: "Dorso dell'avambraccio, utile se usi molto mouse e tastiera.", e: "Forzare: basta una tensione leggera." },
 
   /* Pausa attiva: caviglie e gambe */
-  "Sollevamenti delle punte": { p: "Schiena appoggiata al muro, talloni a circa 30 cm dal muro, gambe tese.",
-    m: ["Solleva le punte dei piedi più che puoi, restando sui talloni.", "Scendi lento, senza far battere le punte.", "Ripeti con ritmo costante."],
-    s: "Davanti della tibia: protegge le caviglie.", e: "Piegare le ginocchia." },
-  "Ginocchio al muro": { p: "In piedi di fronte al muro, un piede a un palmo dal muro, l'altro dietro.",
-    m: ["Porta il ginocchio davanti a toccare il muro senza alzare il tallone.", "Torna indietro e ripeti lento.", "Se tocchi facilmente, allontana il piede di poco. A metà tempo cambia lato."],
-    s: "Caviglia e polpaccio: aiuta lo squat profondo.", e: "Tallone che si alza o ginocchio che va verso l'interno." },
-  "Equilibrio su un piede": { p: "In piedi su un piede, vicino a un muro per sicurezza.",
-    m: ["Ginocchio d'appoggio leggermente piegato, sguardo fisso su un punto.", "Resta stabile: il piede fa piccole correzioni, è normale.", "Se è facile chiudi gli occhi. A metà tempo cambia piede."],
-    s: "Caviglia, piede ed equilibrio.", e: "Bloccare il ginocchio teso." },
-  "Polpaccio al muro": { p: "Mani al muro, una gamba avanti piegata e l'altra dietro tesa.",
-    m: ["Tallone dietro a terra, punta dritta in avanti.", "Porta le anche verso il muro finché senti il polpaccio.", "Negli ultimi secondi piega appena il ginocchio dietro. A metà tempo cambia lato."],
-    s: "Polpaccio e tendine d'Achille.", e: "Punta del piede dietro girata in fuori." },
-  "Cerchi con le caviglie": { p: "In piedi su una gamba, mano al muro se serve, l'altro piede sollevato.",
-    m: ["Disegna con la punta del piede cerchi ampi e lenti.", "Metà in un verso e metà nell'altro, poi cambia piede."],
-    s: "Caviglia in tutte le direzioni.", e: "Muovere la gamba invece della caviglia." },
 
-  /* Pausa attiva: versioni in piedi degli esercizi che prima si facevano a terra */
-  "Piegamenti scapolari al muro": { p: "In piedi di fronte al muro, a un passo di distanza, mani al muro all'altezza delle spalle, braccia tese, corpo dritto.",
-    m: ["Senza piegare i gomiti, lascia avvicinare il petto al muro di pochi centimetri: le scapole si stringono.", "Spingi il muro lontano: le scapole si allontanano e la parte alta della schiena si arrotonda appena.", "Ripeti lento."],
-    s: "Muscoli che tengono le scapole attaccate al torace (dentato anteriore).", e: "Piegare i gomiti: si muovono solo le scapole." },
   "Rotazione del dorso a busto inclinato": { p: "In piedi, piedi larghi, ginocchia morbide. Porta le anche indietro e inclina il busto in avanti a circa 45°, schiena piatta. Una mano sul ginocchio.",
     m: ["Porta l'altra mano verso il ginocchio opposto, ruotando il petto verso il basso.", "Poi aprila verso il soffitto ruotando il petto: lo sguardo segue la mano.", "Il bacino resta fermo. A metà tempo cambia lato."],
     s: "La parte alta della schiena, che stando seduti si irrigidisce.", e: "Ruotare il bacino invece del dorso." },
-  "Allungamento tra le scapole": { p: "In piedi, ginocchia morbide, braccia tese avanti all'altezza delle spalle, dita intrecciate.",
-    m: ["Spingi le mani lontano e lascia allargare le scapole: la parte alta della schiena si arrotonda.", "Abbassa il mento verso il petto e respira lento.", "Dopo qualche respiro ruota appena il busto a destra e a sinistra per cercare i punti più rigidi."],
-    s: "Tra le scapole e dietro le spalle.", e: "Alzare le spalle verso le orecchie." },
-  "Ginocchio al gomito opposto": { p: "In piedi, piedi alla larghezza delle anche, mani dietro la testa, gomiti aperti.",
-    m: ["Alza un ginocchio e ruota il busto per portargli incontro il gomito opposto.", "Stringi l'addome quando si avvicinano, poi torna dritto.", "Alterna i lati, lento e controllato."],
-    s: "Addome, fianchi e coordinazione.", e: "Curvare la schiena o tirare la testa con le mani.", f: "Mani sui fianchi e ginocchio meno alto." },
   "Gatto e mucca in piedi": { p: "In piedi, piedi alla larghezza delle anche, ginocchia piegate, busto in avanti con le mani appoggiate sulle cosce.",
     m: ["Espirando arrotonda la schiena: mento verso il petto, bacino in dentro.", "Inspirando inarca la schiena: petto in avanti, sguardo avanti.", "Lento, una vertebra alla volta."],
     s: "Muove tutta la colonna.", e: "Muovere solo il collo." },
-  "Inchino a braccia tese": { p: "In piedi, piedi alla larghezza delle anche, ginocchia morbide.",
-    m: ["Porta le anche indietro e inclina il busto in avanti a circa 45°, schiena piatta.", "Allunga le braccia avanti accanto alle orecchie, pollici in su.", "Tieni fermo e respira. Se è facile, inclina un po' di più il busto."],
-    s: "Muscoli lungo la schiena, glutei e spalle: contro la postura curva.", e: "Arrotondare la schiena o alzare le spalle.", f: "Mani dietro la testa invece che tese." },
-  "Tergicristallo con la gamba": { p: "In piedi su una gamba, mano al muro se serve. Alza l'altro ginocchio all'altezza dell'anca.",
-    m: ["Tieni ferma la coscia: si muove solo la parte bassa della gamba.", "Porta il piede verso l'esterno, poi verso l'interno, come un tergicristallo.", "Lento e più ampio che puoi. A metà tempo cambia gamba."],
-    s: "Rotazione dell'anca verso dentro e verso fuori.", e: "Muovere la coscia o il busto insieme al piede." },
-  "Affondo alto per i flessori": { p: "In piedi, fai un passo lungo indietro: affondo con il ginocchio dietro sollevato da terra e il tallone dietro alto.",
-    m: ["Stringi il gluteo della gamba dietro e porta il bacino in avanti, busto dritto.", "Alza il braccio dello stesso lato della gamba dietro e inclinati un po' dall'altra parte.", "Respira lento. A metà tempo cambia lato."],
-    s: "Davanti dell'anca e della coscia della gamba dietro: muscoli che si accorciano stando seduti.", e: "Inarcare la schiena invece di portare avanti il bacino." },
-  "Dondolii sui polsi al tavolo": { p: "In piedi davanti a un tavolo stabile o alla scrivania, mani appoggiate con i palmi giù, braccia tese.",
-    m: ["Dita in avanti: sposta piano il peso in avanti oltre le mani e torna.", "Gira le mani con le dita verso di te, palmi giù: sposta il peso indietro e torna.", "Aumenta il peso poco alla volta."],
-    s: "Interno ed esterno dei polsi: li prepara a piegamenti e verticale.", e: "Caricare subito tutto il peso." },
 
-  /* Pausa attiva: chiusura */
-  "Guarda lontano": { p: "In piedi alla finestra, o davanti al punto più lontano della casa (almeno 6 metri).",
-    m: ["Fissa un punto lontano e rilassa lo sguardo.", "Batti le palpebre con calma."],
-    s: "Rilassa i muscoli degli occhi che mettono a fuoco da vicino.", e: "Guardare il telefono durante la pausa." },
-  "Respiro lento": { p: "In piedi, spalle giù, mandibola morbida.",
-    m: ["Inspira dal naso in 5 secondi, la pancia si gonfia.", "Espira in 5 secondi.", "Continua fino alla fine."],
-    s: "Calma prima di tornare a studiare.", e: "Alzare le spalle quando inspiri." },
+  /* Pausa contro la sedia: attivazione */
+  "Squat con braccia in alto": { p: "In piedi, piedi alla larghezza delle spalle, punte un po' in fuori, braccia tese sopra la testa.",
+    m: ["Scendi in 2 secondi nello squat più profondo che riesci, talloni a terra.", "Tieni le braccia in alto e il petto alto: non lasciarle cadere in avanti.", "Risali in 1 secondo stringendo i glutei."],
+    s: "Cosce e glutei, che rimettono in moto la circolazione; in fondo si aprono anche e caviglie e si allunga il dorso.", e: "Talloni che si alzano o braccia che scendono in avanti." },
+  "Affondi indietro con braccia in alto": { p: "In piedi, braccia tese sopra la testa.",
+    m: ["Fai un passo lungo indietro e scendi finché il ginocchio dietro sfiora il pavimento.", "In fondo stringi il gluteo della gamba dietro e spingi il bacino avanti: senti aprirsi l'anca.", "Torna su spingendo con la gamba davanti e cambia lato."],
+    s: "Gambe e glutei, e davanti dell'anca della gamba dietro: il muscolo che la sedia accorcia.", e: "Inarcare la schiena invece di portare avanti il bacino." },
+
+  /* Pausa contro la sedia: allungamenti con "contrai e rilassa" */
+  "Orecchio verso la spalla": { p: "In piedi, spalle basse. La mano dello stesso lato verso cui inclini la testa è appoggiata sopra la testa.",
+    m: ["Inclina l'orecchio verso la spalla e spingi la spalla opposta verso il pavimento. Respira lento.", "Quando l'app dice «Spingi»: per 5 secondi porta la testa verso il centro contro la mano, senza muoverla.", "Rilassa e lascia scendere la testa un po' di più. A metà tempo cambia lato."],
+    s: "Lato del collo e trapezio.", e: "Tirare la testa con la mano: la mano accompagna e fa da appoggio." },
+  "Petto allo stipite": { p: "In piedi accanto a una porta aperta, avambraccio sullo stipite, gomito all'altezza della spalla.",
+    m: ["Fai un piccolo passo avanti e ruota il busto dalla parte opposta finché senti il petto.", "Quando l'app dice «Spingi»: per 5 secondi premi l'avambraccio contro lo stipite, senza muoverti.", "Rilassa e ruota un po' di più. A metà tempo cambia lato."],
+    s: "Petto e davanti della spalla, che si chiudono stando curvi sullo schermo.", e: "Spingere troppo: se senti formicolio nel braccio, torna indietro." },
+  "Dorsali al tavolo": { p: "In piedi davanti a un tavolo stabile, mani sul bordo alla larghezza delle spalle.",
+    m: ["Cammina indietro finché le braccia sono tese: anche indietro, ginocchia morbide, petto che scende verso il pavimento tra le braccia.", "Quando l'app dice «Spingi»: per 5 secondi premi le mani in giù sul tavolo, senza muoverti.", "Rilassa e lascia scendere il petto un po' di più."],
+    s: "Dorsali, sotto le ascelle e parte alta della schiena: servono per alzare bene le braccia sopra la testa, alla sbarra e in verticale.", e: "Arrotondare la schiena: è il petto che scende, non la testa." },
+  "Torsione allo stipite": { p: "In piedi di fianco a uno stipite, a mezzo passo, piedi rivolti in avanti.",
+    m: ["Ruota il busto verso lo stipite e afferralo con le due mani all'altezza del petto. Il bacino resta rivolto in avanti.", "Tira con le braccia per ruotare il busto. Quando l'app dice «Spingi»: per 5 secondi prova a ruotare indietro contro le mani, senza muoverti.", "Rilassa e ruota un po' di più. A metà tempo girati e fai l'altro lato."],
+    s: "La parte alta della schiena, che stando seduti perde la capacità di ruotare.", e: "Ruotare anche il bacino: deve restare fermo." },
+  "Flessori con il piede sulla sedia": { p: "Di spalle a una sedia, a un passo. Appoggia il collo del piede di una gamba sulla seduta. Mano al muro se serve.",
+    m: ["Piega appena la gamba d'appoggio. Stringi il gluteo della gamba dietro e porta il bacino in avanti, busto dritto.", "Quando l'app dice «Spingi»: per 5 secondi premi il collo del piede sulla sedia, senza muoverti.", "Rilassa, stringi di nuovo il gluteo e porta il bacino un po' più avanti. A metà tempo cambia gamba."],
+    s: "Davanti dell'anca e della coscia (flessori e quadricipite): i muscoli che la sedia tiene accorciati per ore.", e: "Inarcare la schiena: il bacino va avanti, la schiena resta dritta." },
+  "Femorali sulla sedia": { p: "In piedi davanti a una sedia. Appoggia il tallone sulla seduta, gamba tesa, punta del piede in su.",
+    m: ["Porta le anche in avanti a schiena piatta, come per avvicinare l'ombelico alla coscia, finché senti tirare dietro.", "Quando l'app dice «Spingi»: per 5 secondi premi il tallone sulla sedia, senza muoverti.", "Rilassa e porta il busto un po' più avanti. A metà tempo cambia gamba."],
+    s: "Dietro della coscia (femorali): seduti restano accorciati e tirano il bacino.", e: "Arrotondare la schiena per scendere: conta il bacino che si inclina.", f: "Usa un gradino o un appoggio più basso." },
+  "Figura 4 in piedi": { p: "In piedi davanti a un tavolo, mani sul bordo. Appoggia la caviglia di una gamba sopra il ginocchio dell'altra.",
+    m: ["Piega il ginocchio d'appoggio e porta le anche indietro come per sederti, petto alto.", "Quando l'app dice «Spingi»: per 5 secondi premi la caviglia sul ginocchio, senza muoverti.", "Rilassa e scendi un po' di più. A metà tempo cambia gamba."],
+    s: "Gluteo e rotatori dell'anca della gamba incrociata.", e: "Arrotondare la schiena per scendere di più." },
+  "Cosacco tenuto": { p: "In piedi a gambe molto larghe, punte appena in fuori. Una sedia davanti se ti serve appoggio.",
+    m: ["Scendi su una gamba e resta giù: l'altra resta tesa con la punta in alto, talloni a terra.", "Quando l'app dice «Spingi»: per 5 secondi spingi il tallone della gamba tesa nel pavimento, senza muoverti.", "Rilassa e scendi un po' di più. A metà tempo passa dall'altra parte."],
+    s: "Interno coscia (adduttori), anche e caviglie.", e: "Tallone della gamba piegata che si alza.", f: "Scendi meno e tieni le mani su una sedia." },
+  "Palmo in fuori": { p: "In piedi, braccio teso davanti, palmo in avanti e dita verso il basso.",
+    m: ["Con l'altra mano porta le dita verso di te finché senti l'interno dell'avambraccio.", "Quando l'app dice «Spingi»: per 5 secondi spingi le dita contro la mano, senza muoverle.", "Rilassa e porta le dita un po' più verso di te. A metà tempo cambia braccio."],
+    s: "Interno dell'avambraccio: lavora molto con sbarra, hand grip, tastiera e penna.", e: "Piegare il gomito." },
+  "Polpaccio al muro": { p: "Mani al muro, una gamba avanti piegata, l'altra dietro tesa con il tallone a terra e la punta dritta.",
+    m: ["Porta le anche verso il muro finché senti il polpaccio della gamba dietro.", "Quando l'app dice «Spingi»: per 5 secondi premi l'avampiede nel pavimento come per salire sulle punte, senza muoverti.", "Rilassa e porta le anche un po' più verso il muro. Negli ultimi secondi piega appena il ginocchio dietro. A metà tempo cambia gamba."],
+    s: "Polpaccio e tendine d'Achille: caviglie più libere aiutano squat profondo e pistol.", e: "Punta del piede dietro girata in fuori o tallone che si alza." },
+
 };
 
 /* Viso e collo: routine quotidiana, tutta in piedi davanti allo specchio.
@@ -1035,14 +939,6 @@ const VISO_ONESTO = [
   { t: 'Cosa ho lasciato fuori', d: 'Niente gomme dure da masticare, perché affaticano l\'articolazione della mandibola. Niente promesse di cambiare la forma delle ossa: da adulti non succede.' },
 ];
 
-const ZONE_TUTTO = ['anche', 'spalle', 'collo', 'schiena', 'polsi', 'gambe'];
-const FOCUS = {
-  tutto: { l: 'Tutto il corpo', z: ZONE_TUTTO },
-  collo: { l: 'Collo e spalle', z: ['collo', 'spalle'] },
-  schiena: { l: 'Schiena', z: ['schiena', 'spalle'] },
-  anche: { l: 'Anche e gambe', z: ['anche', 'gambe'] },
-  polsi: { l: 'Polsi e avambracci', z: ['polsi', 'spalle'] },
-};
 const CICLI = { 25: 5, 50: 10 }; // minuti di studio → minuti di pausa
 // Protocollo di studio (vedi PROGETTO.md, sezione 4.4):
 // - blocchi fissi 25+5 o 50+10, oppure modalità libera (inizi e finisci tu, la pausa si calcola da quanto hai studiato);
@@ -1057,36 +953,23 @@ const PAUSA_COLLEGA = 45;     // minuti: blocchi più vicini di così sono "di f
 // Pausa dopo un blocco libero: circa un quinto del tempo studiato (come il metodo Flowtime).
 function pausaLibera(min) { return min <= 25 ? 5 : min <= 50 ? 10 : min <= 75 ? 15 : PAUSA_LUNGA; }
 const PREP_PAUSA = 5;
-
-// Con "Tutto il corpo" le zone ruotano da una pausa all'altra; con un focus due esercizi su tre sono sulle zone scelte.
-function sequenzaZone(focus, rot) {
-  if (!FOCUS[focus] || focus === 'tutto') { const o = (rot * 2) % ZONE_TUTTO.length; return [...ZONE_TUTTO.slice(o), ...ZONE_TUTTO.slice(0, o)]; }
-  const f = FOCUS[focus].z, altre = ZONE_TUTTO.filter(z => !f.includes(z));
-  const seq = []; let a = rot, b = 0;
-  for (let i = 0; i < 12; i++) seq.push(i % 3 === 2 ? altre[a++ % altre.length] : f[b++ % f.length]);
-  return seq;
-}
-function componiPausa(durata, focus, rot) {
-  const T = durata * 60;
-  const ruota = (arr, o) => arr.length ? [...arr.slice(o % arr.length), ...arr.slice(0, o % arr.length)] : arr;
-  const pool = z => ruota(MOBILITA.filter(e => e.z === z), rot * 3 + z.length);
-  const att = pool('attiva')[0];
-  const primo = durata >= 10 ? { ...att, s: Math.round(att.s * 1.5 / 15) * 15 } : att;
-  const fine = (durata >= 10 ? ['lontano', 'respiro_pausa'] : ['lontano']).map(k => MOBILITA.find(e => e.k === k));
-  const es = [primo], usati = new Set([primo.k]), pools = {};
-  let tot = [primo, ...fine].reduce((a, e) => a + e.s + PREP_PAUSA, 0);
-  const seq = sequenzaZone(focus, rot);
-  for (let i = 0; tot < T - 20 && i < 40; i++) {
-    const z = seq[i % seq.length], p = pools[z] || (pools[z] = pool(z));
-    const e = p.find(x => !usati.has(x.k)) || p[i % p.length];
-    if (!e) continue;
-    usati.add(e.k); es.push(e); tot += e.s + PREP_PAUSA;
-  }
-  return { durata, focus, esercizi: [...es, ...fine], sec: tot };
+// Per gli allungamenti con "contrai e rilassa" servono qualche secondo in più per mettersi in posizione (sedia, stipite, tavolo).
+function prepEs(e) { return e.svil ? 10 : PREP_PAUSA; }
+// Le tre pause del giorno, sempre nello stesso ordine: insieme coprono tutto il corpo, con le anche due volte.
+// Ognuna: attivazione, poi allungamenti con "contrai e rilassa" alternati a mobilità attiva. Da 5 minuti = i primi tre esercizi.
+const CICLO_PAUSE = [
+  { nome: 'Anche e gambe', es: ['squat_aria', 'flessori_sedia', 'femorali_sedia', 'cerchi_anca', 'polpaccio_muro', 'squat_tenuto'] },
+  { nome: 'Spalle e dorso', es: ['affondi_alt', 'petto_porta', 'dorsali_tavolo', 'rot_quattro', 'torsione_stipite', 'polso_flex'] },
+  { nome: 'Anche, collo e schiena', es: ['good_morning', 'figura4', 'cosacco', 'mento', 'collo_lat', 'gatto'] },
+];
+function componiPausa(durata, n) {
+  const i = ((n % CICLO_PAUSE.length) + CICLO_PAUSE.length) % CICLO_PAUSE.length, p = CICLO_PAUSE[i];
+  const tutti = p.es.map(k => MOBILITA.find(e => e.k === k)), es = durata >= 10 ? tutti : tutti.slice(0, 3);
+  return { durata, n: i, nome: p.nome, esercizi: es, sec: es.reduce((a, e) => a + e.s + prepEs(e), 0) };
 }
 
 /* ---------- Stato ---------- */
-const PAUSA_BASE = { ciclo: 50, focus: 'tutto' };
+const PAUSA_BASE = { ciclo: 50 };
 const PROFILO_BASE = { livelli: { ...LIVELLI_BASE }, prossima: 'U', settimana: 2, programma: 3, difficolta: 'facile', viso: 'facile', pausa: { ...PAUSA_BASE } };
 // studio: timer di studio in corso su questo dispositivo { id, inizio, fine, min, pausa, avvisato }
 const S = { vista: 'oggi', modo: 'carico', db: null, dl: null, giorni: {}, profilo: clone(PROFILO_BASE), sessione: null, riepilogo: null, studio: null, ui: {} };
@@ -1564,7 +1447,7 @@ function apriGuida(quale) {
     nomi.map(voce));
   const def = SESSIONI.U;
   const sezioni = quale === 'pause'
-    ? Object.keys(ZONE).map(z => gruppo(ZONE[z], MOBILITA.filter(e => e.z === z).map(e => e.n)))
+    ? CICLO_PAUSE.map((p, i) => gruppo(`Pausa ${i + 1} · ${p.nome}`, p.es.map(k => MOBILITA.find(e => e.k === k).n)))
     : quale === 'viso'
     ? [...new Set(VISO.map(e => e.z))].map(z => gruppo(z, VISO.filter(e => e.z === z).map(e => e.n)))
     : [gruppo('Mobilità attiva', RISC.map(k => FISSI[k].nome)),
@@ -2085,8 +1968,8 @@ function impPausa() { return { ...PAUSA_BASE, ...(S.profilo.pausa || {}) }; }
 function cambiaPausa(k, v) { S.profilo.pausa = { ...impPausa(), [k]: v }; S.ui.mescola = 0; scriviProfilo(); render(); }
 function pauseDi(d) { return Object.values((S.giorni[d] || {}).pause || {}); }
 function studioDi(d) { return Object.values((S.giorni[d] || {}).studio || {}).reduce((a, x) => a + (x.min || 0), 0); }
-function contaPause() { return Object.values(S.giorni).reduce((a, g) => a + Object.keys(g.pause || {}).length, 0); }
-function prossimaPausa(durata) { const p = impPausa(); return componiPausa(durata, p.focus, contaPause() + (S.ui.mescola || 0)); }
+// La prossima delle tre pause del giorno; "Fai un'altra delle tre" passa alla successiva.
+function prossimaPausa(durata) { return componiPausa(durata, pauseDi(isoGiorno()).length + (S.ui.mescola || 0)); }
 function riepilogoPause(n) {
   const r = { pause: 0, sec: 0, studio: 0, giorni: 0 };
   for (let i = 0; i < n; i++) {
@@ -2192,6 +2075,7 @@ const PERCHE = [
   { t: 'Ripasso con test e ripasso distanziato', e: 'forte', d: 'Richiamare a memoria senza guardare e ripassare a giorni di distanza sono le due tecniche con le prove migliori: battono rileggere e sottolineare.' },
   { t: 'Pause fisse o libere', e: 'moderata', d: 'Con pause fisse gli studenti finiscono lo stesso lavoro in meno tempo e sono meno stanchi; con pause libere la motivazione regge meglio. Nessuno dei due metodi vince sempre: scegli quello con cui studi davvero.' },
   { t: 'Pausa in movimento, senza telefono', e: 'moderata', d: 'Qualche minuto di movimento migliora attenzione e funzioni esecutive rispetto a restare seduti. Usare il telefono in pausa fa rendere meno dopo.' },
+  { t: 'Mobilità che migliora davvero', e: 'forte', d: 'Per guadagnare mobilità servono allungamenti tenuti o con contrai e rilassa: quelli dinamici scaldano ma fanno guadagnare poco. Bastano circa 10 minuti a settimana per zona, e con 3-4 pause al giorno ogni zona torna più volte. Anche la forza a escursione completa dell\'allenamento conta quanto lo stretching.' },
   { t: 'Glicemia e circolazione', e: 'forte', d: 'Interrompere la seduta ogni 30-60 minuti con qualche minuto di movimento abbassa i picchi di glicemia dopo i pasti, rispetto a restare seduti.' },
   { t: 'Micropause e stanchezza', e: 'moderata', d: 'Pause fino a 10 minuti danno più energia e meno stanchezza. Per lo studio impegnativo servono pause più lunghe: per questo ogni 4 blocchi c\'è la pausa lunga.' },
   { t: 'Sonno', e: 'forte', d: 'Dormire dopo aver studiato fissa i ricordi; perdere sonno li indebolisce. Una notte in bianco prima dell\'esame costa più di quanto rende.' },
@@ -2201,7 +2085,7 @@ const PROTOCOLLO = [
   { t: 'Prima', d: 'Telefono in un\'altra stanza, notifiche spente. Scrivi in una riga l\'obiettivo del blocco. Poi 2 minuti: scrivi quello che ricordi dell\'ultima volta, senza guardare.' },
   { t: 'Durante', d: 'Una cosa sola. Spiega a parole tue il perché di ogni passaggio, mescola esercizi di tipo diverso. Se ti viene in mente altro, annotalo su un foglio e torna allo studio.' },
   { t: 'Ultimi 5 minuti', d: 'Chiudi il libro e scrivi o dì a voce tutto quello che ricordi. Poi controlla cosa manca e segna il punto da cui riparti.' },
-  { t: 'Pausa', d: 'In piedi e in movimento con OMNI, guarda lontano. Niente telefono né social.' },
+  { t: 'Pausa', d: 'In piedi con OMNI: un minuto di gambe, poi allungamenti con contrai e rilassa. Niente telefono né social.' },
   { t: 'Ogni 4 blocchi', d: 'Pausa lunga: 10 minuti di mobilità e almeno 10 di riposo lontano dagli schermi. Circa 4 ore di studio concentrato al giorno bastano: oltre, meglio un ripasso leggero.' },
   { t: 'Nei giorni dopo', d: 'Ripassa con domande, non rileggendo: dopo 1, 3 e 7 giorni, poi ogni 2-3 settimane. Un argomento è fatto quando lo ricordi bene in tre ripassi diversi.' },
   { t: 'Sera', d: 'Dormi 7-9 ore. L\'allenamento rende di più dopo lo studio che subito prima.' },
@@ -2272,14 +2156,14 @@ function cardTimerStudio() {
     h('button', { class: 'btn block', type: 'button', id: 'st-via', onclick: avviaStudio }, imp.ciclo === LIBERA ? 'Inizia a studiare' : `Inizia a studiare · ${imp.ciclo} min`));
 }
 function cardImpostaPause() {
-  const imp = impPausa(), d = CICLI[imp.ciclo] || 10, rt = prossimaPausa(d);
-  const focus = chips('pa-focus', Object.entries(FOCUS).map(([v, x]) => ({ v, l: x.l })), imp.focus, v => cambiaPausa('focus', v));
-  focus.classList.add('wrap');
+  const fatte = pauseDi(isoGiorno()).length, prossima = prossimaPausa(10).n;
   return h('section', { class: 'card' },
-    h('div', { class: 'stack', style: 'gap:4px' }, h('h2', null, 'Le pause'), h('p', { class: 'small' }, 'Mobilità attiva, sempre in piedi. Ogni pausa cambia esercizi: in qualche giorno passi tutto il corpo.')),
-    h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Su cosa lavorare'), focus),
-    h('div', { class: 'field' }, h('span', { class: 'lab' }, `Prossima pausa da ${d} minuti`),
-      h('p', { class: 'small' }, rt.esercizi.map(e => e.n).join(' · '))),
+    h('div', { class: 'stack', style: 'gap:4px' }, h('h2', null, 'Le tre pause del giorno'),
+      h('p', { class: 'small' }, `Sempre in piedi, circa 10 minuti, sempre le stesse. Un minuto per gambe e circolazione, poi allungamenti lunghi con «contrai e rilassa» sulle zone che la sedia accorcia: l'app ti dice quando spingere e quando rilassare. Oggi: ${Math.min(fatte, 3)} di 3.`)),
+    h('div', { class: 'list' }, CICLO_PAUSE.map((p, i) => h('div', { class: 'li' },
+      h('div', { style: 'min-width:0' }, h('div', { class: 't' }, `${i + 1}. ${p.nome}`),
+        h('div', { class: 'd' }, p.es.map(k => MOBILITA.find(e => e.k === k).n).join(' · '))),
+      i === prossima ? h('span', { class: 'pill acc' }, 'Prossima') : null))),
     h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Pausa adesso, senza timer'),
       h('div', { class: 'row-btns' }, [5, 10].map(m => h('button', { class: 'btn soft', type: 'button', id: 'pa-ora-' + m, onclick: () => apriPausa(m) }, `${m} minuti`)))));
 }
@@ -2302,33 +2186,44 @@ function cardStudioOggi() {
 /* ---------- Pausa guidata ---------- */
 function apriPausa(durata) {
   audio();
-  const imp = impPausa(), rt = prossimaPausa(durata);
+  const rt = prossimaPausa(durata);
   apriOverlay(h('div', { class: 'ov-body' },
     h('div', { class: 'ov-top' },
-      h('div', null, h('p', { class: 'eyebrow' }, `Pausa attiva · circa ${Math.round(rt.sec / 60)} min`), h('h2', null, FOCUS[imp.focus].l)),
+      h('div', null, h('p', { class: 'eyebrow' }, `Pausa attiva · circa ${Math.round(rt.sec / 60)} min`), h('h2', null, `Pausa ${rt.n + 1} di 3 · ${rt.nome}`)),
       h('button', { class: 'btn ghost sm', type: 'button', id: 'pa-chiudi', onclick: () => chiudiOverlay() }, 'Chiudi')),
     h('section', { class: 'card', style: 'padding-block:4px' }, h('div', { class: 'list' }, rt.esercizi.map(e =>
       h('div', { class: 'li' }, h('div', { style: 'min-width:0' }, h('div', { class: 't' }, e.n), h('div', { class: 'd' }, ZONE[e.z])),
         h('span', { class: 'mono small' }, durataEs(e)), comeSiFa(e.n, 'pv-' + e.k))))),
-    h('button', { class: 'link', type: 'button', id: 'pa-altri', style: 'align-self:center', onclick: () => { S.ui.mescola = (S.ui.mescola || 0) + 1; apriPausa(durata); } }, 'Altri esercizi'),
+    h('button', { class: 'link', type: 'button', id: 'pa-altri', style: 'align-self:center', onclick: () => { S.ui.mescola = (S.ui.mescola || 0) + 1; apriPausa(durata); } }, 'Fai un\'altra delle tre'),
     h('div', { style: 'flex:1' }),
     h('button', { class: 'btn block', type: 'button', id: 'pa-via', onclick: () => eseguiPausa(rt) }, 'Inizia')));
 }
 const LS_GUIDA_PAUSA = 'omni-guida-pausa';
 function leggiGuidaPausa() { try { return localStorage.getItem(LS_GUIDA_PAUSA) !== '0'; } catch { return true; } }
+// Fasi del "contrai e rilassa" dentro ogni lato: allunga respirando, spingi 5-6 secondi contro senza muoverti, poi rilassa e vai più in fondo.
+function faseContraiRilassa(f, left) {
+  if (f.tipo !== 'mob' || !f.e.svil) return null;
+  const L = f.e.lati ? f.sec / 2 : f.sec, fatto = f.sec - Math.max(0, left), t = f.e.lati ? fatto % L : fatto;
+  const spingi = Math.max(5, Math.round(L * .1)), inizio = Math.round(L * .4);
+  if (t < inizio) return { k: 'allunga', t: 'Allunga e respira lento' };
+  if (t < inizio + spingi) return { k: 'spingi', t: 'Spingi contro, senza muoverti' };
+  return { k: 'rilassa', t: 'Rilassa e vai più in fondo' };
+}
 function eseguiPausa(rt) {
   audio(); tieniAcceso(true);
   const daTimer = !!S.studio, riposo = S.studio && inPausa(S.studio) ? riposoDopo(S.studio) : 0;
   if (S.studio) chiudiBlocco();
-  const fasi = rt.esercizi.flatMap((e, i) => [{ tipo: 'prep', e, i, sec: PREP_PAUSA }, { tipo: 'mob', e, i, sec: e.s }]);
+  const fasi = rt.esercizi.flatMap((e, i) => [{ tipo: 'prep', e, i, sec: prepEs(e) }, { tipo: 'mob', e, i, sec: e.s }]);
   const totale = fasi.reduce((a, f) => a + f.sec, 0), n = rt.esercizi.length;
   let j = 0, fineFase = 0, ferma = null, bip = null, lato = 0, mosso = 0, int = null, chiuso = false;
   const elM1 = h('span'), elM2 = h('span'), elZ = h('p', { class: 'mob-z' }), elN = h('h2', { class: 'mob-n' });
   const elLato = h('span', { class: 'pill mob-lato' }), elT = h('div', { class: 'mob-t' }), elC = h('p', { class: 'mob-c' }), elProg = h('i');
+  const elFase = h('p', { class: 'mob-fase' });
+  let faseSvil = null;
   const elG = h('details', { class: 'come', open: leggiGuidaPausa() }, h('summary', null, 'Come si fa'), h('div'));
   elG.addEventListener('toggle', () => { try { localStorage.setItem(LS_GUIDA_PAUSA, elG.open ? '1' : '0'); } catch {} });
   let esGuida = null;
-  const box = h('div', { class: 'tm' }, h('div', { class: 'meta' }, elM1, elM2), elZ, elN, elLato, elT, elC, elG, h('div', { class: 'prog' }, elProg));
+  const box = h('div', { class: 'tm' }, h('div', { class: 'meta' }, elM1, elM2), elZ, elN, elLato, elT, elFase, elC, elG, h('div', { class: 'prog' }, elProg));
   const elNext = h('p', { class: 'small', style: 'text-align:center' });
   const restante = () => (ferma != null ? ferma : fineFase - performance.now()) / 1000;
   const bPausa = h('button', { class: 'btn ghost', type: 'button', id: 'pa-pausa', onclick: () => {
@@ -2351,6 +2246,8 @@ function eseguiPausa(rt) {
       if (GUIDA[f.e.n]) elG.lastChild.replaceWith(corpoGuida(GUIDA[f.e.n]));
     }
     elT.textContent = mmss(left);
+    const fs = faseContraiRilassa(f, left);
+    elFase.hidden = !fs; elFase.textContent = fs ? fs.t : ''; elFase.dataset.f = fs ? fs.k : '';
     elLato.style.visibility = f.e.lati ? 'visible' : 'hidden';
     elLato.textContent = f.tipo === 'prep' ? `${durataEs(f.e)}, un lato alla volta` : lato ? 'Secondo lato' : 'Primo lato';
     elLato.className = 'pill mob-lato ' + (f.tipo === 'mob' && lato ? 'warn' : 'acc');
@@ -2375,6 +2272,9 @@ function eseguiPausa(rt) {
     if (f.tipo === 'mob' && f.e.lati && !lato && left <= f.sec / 2) { lato = 1; beep(784, .3, .28); vibra([150, 90, 150]); }
     const s = Math.ceil(left);
     if (f.tipo === 'prep' && s <= 3 && s !== bip) { bip = s; beep(880, .08, .2); }
+    const fs = faseContraiRilassa(f, left);
+    if (fs && faseSvil && fs.k !== faseSvil && fs.k !== 'allunga') { beep(fs.k === 'spingi' ? 988 : 659, .2, .25); vibra([120]); }
+    faseSvil = fs ? fs.k : null;
     disegna();
   }
   function finito() {
@@ -2400,7 +2300,7 @@ function eseguiPausa(rt) {
 function registraPausa(rt, sec, completa) {
   const d = isoGiorno(), g = giorno(d);
   g.pause = g.pause || {};
-  g.pause[uid()] = { ts: Date.now(), sec: Math.round(sec), min: rt.durata, focus: rt.focus, esercizi: rt.esercizi.map(e => e.k), completa };
+  g.pause[uid()] = { ts: Date.now(), sec: Math.round(sec), min: rt.durata, ciclo: rt.n, esercizi: rt.esercizi.map(e => e.k), completa };
   S.ui.mescola = 0;
   scriviGiorno(d);
 }
