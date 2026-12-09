@@ -200,7 +200,7 @@ p{margin:0}
 
 /* Navigazione */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
-.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:var(--nav-h)}
+.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:var(--nav-h)}
 .tabs button{position:relative;min-width:0;padding:0 2px;background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-stretch:92%;font-weight:600;color:var(--muted)}
 .tabs .ind{position:absolute;top:9px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--surface)}
 .tabs .ind.due{background:var(--signal)}
@@ -312,6 +312,16 @@ p{margin:0}
 .proto b{display:block;font-size:14.5px}
 .proto span{font-size:14px;color:var(--muted)}
 
+/* Tempo: giornate, settimana, obiettivi ed esami */
+.inp.tx{font-family:var(--f-body);font-size:16px}
+.kv.piano{font-size:14px;gap:7px 12px}
+.kv.piano dt{font-family:var(--f-mono);font-size:12.5px;white-space:nowrap;padding-top:1px}
+.wd .c{font-family:var(--f-mono);font-size:10.5px;color:var(--muted)}
+.wd.ok{background:var(--good-soft)}
+.riga-link{display:flex;gap:16px;flex-wrap:wrap}
+.esame{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.esame:first-child{border-top:0;padding-top:0}
+
 /* Come si fa: spiegazione richiudibile degli esercizi */
 .come>summary,.come-voce>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;min-height:36px;font-weight:650;font-size:14px}
 .come>summary{color:var(--accent)}
@@ -359,6 +369,7 @@ p{margin:0}
     <button type="button" id="tab-oggi" data-v="oggi"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Oggi</span></button>
     <button type="button" id="tab-allena" data-v="allena"><svg viewBox="0 0 24 24"><path d="M3 5h18M7 5v4M17 5v4"/><circle cx="12" cy="10" r="2"/><path d="M8 9l4 4 4-4M12 13v4l-3 4M12 17l3 4"/></svg><span>Allenamento</span></button>
     <button type="button" id="tab-pause" data-v="pause"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="M6.5 3.5L12 9l5.5-5.5M12 9v5.5M12 14.5L8.5 21M12 14.5l3.5 6.5"/></svg><span>Pause</span><i class="ind" hidden></i></button>
+    <button type="button" id="tab-tempo" data-v="tempo"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2.5M9.5 3h5M12 3v3"/></svg><span>Tempo</span></button>
     <button type="button" id="tab-prog" data-v="prog"><svg viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="M5 16l4.5-5 3.5 3 6-7"/><path d="M15 7h4v4"/></svg><span>Progressi</span></button>
   </div>
 </nav>
@@ -978,7 +989,8 @@ function componiPausa(durata, n) {
 
 /* ---------- Stato ---------- */
 const PAUSA_BASE = { ciclo: 50 };
-const PROFILO_BASE = { livelli: { ...LIVELLI_BASE }, prossima: 'U', settimana: 2, programma: 3, difficolta: 'facile', viso: 'facile', pausa: { ...PAUSA_BASE } };
+// tempo: { dal, passo: { t, ts }, esami: [{ id, nome, cfu, data, fatto }], settimane: { <lunedì>: { jolly, minima, obiettivi, woop, … } } }
+const PROFILO_BASE = { livelli: { ...LIVELLI_BASE }, prossima: 'U', settimana: 2, programma: 3, difficolta: 'facile', viso: 'facile', pausa: { ...PAUSA_BASE }, tempo: { esami: [], settimane: {} } };
 // studio: timer di studio in corso su questo dispositivo { id, inizio, fine, min, pausa, avvisato }
 const S = { vista: 'oggi', modo: 'carico', db: null, dl: null, giorni: {}, profilo: clone(PROFILO_BASE), sessione: null, riepilogo: null, studio: null, ui: {} };
 // App web installabile (GitHub Pages): la pagina pubblicata ha il manifest, quella su claude.ai no.
@@ -1007,6 +1019,7 @@ function normalizzaProfilo(p) {
   if (!SESSIONI[p.prossima]) p.prossima = 'U';
   if (!DIFF.some(d => d.k === p.difficolta)) p.difficolta = 'facile';
   if (!DIFF.some(d => d.k === p.viso)) p.viso = 'facile';
+  p.tempo = { esami: [], settimane: {}, ...(p.tempo || {}) };
   return p;
 }
 function lsGet(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } }
@@ -1180,7 +1193,7 @@ function richiediRender() {
 }
 document.addEventListener('focusout', () => { if (renderInSospeso) setTimeout(() => { if (renderInSospeso) { renderInSospeso = false; richiediRender(); } }, 0); });
 
-const VISTE = { oggi: vOggi, allena: vAllena, pause: vPause, prog: vProgressi };
+const VISTE = { oggi: vOggi, allena: vAllena, pause: vPause, tempo: vTempo, prog: vProgressi };
 function render() {
   renderInSospeso = false;
   const att = document.activeElement && document.activeElement.id;
@@ -1202,6 +1215,7 @@ function vOggi() {
     h('header', { class: 'vh' }, h('p', { class: 'eyebrow' }, dataLunga(new Date())), h('h1', null, 'Oggi')),
     cardInstalla(),
     cardStudioOggi(),
+    cardTempoInOggi(),
     S.sessione ? cardInCorso() : cardProssima(g),
     cardViso(),
     cardTestFisici(),
@@ -2380,6 +2394,578 @@ function cardStudioOggi() {
       h('span', { class: 'st-mini', 'data-st-tempo': '' }, mmss(st.libera ? (Date.now() - st.inizio) / 1000 : (st.fine - Date.now()) / 1000))),
     h('button', { class: 'btn ghost sm', type: 'button', id: 'oggi-studio', onclick: () => vai('pause') }, 'Apri il timer'));
 }
+
+/* ---------- Tempo: giornate, settimana, obiettivi ed esami ---------- */
+// Dal rapporto «Gestione del tempo studio e lavoro» (reports/). La settimana tipo segue gli orari dell'utente:
+// lunedì e mercoledì lavoro fino alle 18, martedì e giovedì liberi, venerdì e sabato a casa alle 15
+// (venerdì sera impegni fissi), domenica mattina libera. Sveglia alle 6, a letto tra le 22:15 e le 22:30.
+// Le sere sono solo extra: un'uscita non lascia niente da recuperare.
+// Un ciclo = 50 minuti di studio (un blocco 50+10 del timer, o due da 25+5).
+const MIN_CICLO = 50, CICLI_MINIMI = 5, JOLLY = 2, ORE_CFU = 25, CUSCINETTO = 1.2, SETTIMANE_UTILI = 42;
+const SERA = [
+  ['20:00', 'Luci basse e calde in casa.'],
+  ['21:15', '5 minuti: scrivi qui il primo passo del prossimo giorno di studio.'],
+  ['21:30', 'Basta social, chat e giochi. Telefono fuori dal letto.'],
+  ['22:15', 'A letto.'],
+];
+const TIPI_GIORNO = {
+  lavoro: { nome: 'Lavoro fino alle 18', cicli: 0, extra: 1, righe: [
+    ['6:00', 'Sveglia, sempre alla stessa ora.'],
+    ['Mattina', '10-20 minuti di luce all\'aperto prima del lavoro, se puoi a piedi.'],
+    ['Pranzo', 'Pasto non abbondante e 10 minuti di camminata. Messaggi personali qui.'],
+    ['Fine turno', 'Chiudi il lavoro: tre righe su cosa resta aperto e quando lo riprendi.'],
+    ['18:00', 'Stacco vero di 30-45 minuti: movimento all\'aperto, niente mail di lavoro.'],
+    ['Dopo cena', 'Facoltativo: 1 ciclo leggero, ripasso o esercizi che conosci. Se esci o sei stanco non c\'è niente da recuperare.'],
+    ...SERA] },
+  libero: { nome: 'Giorno libero', cicli: 4, extra: 1, righe: [
+    ['6:00', 'Sveglia. Se sei uscito la sera prima, al massimo alle 7 e sposti tutto di un\'ora.'],
+    ['6:15', '15-30 minuti fuori alla luce, camminando.'],
+    ['7:45', 'Rileggi il primo passo. Telefono in un\'altra stanza.'],
+    ['8:00', 'Cicli 1-3, fino alle 11: la materia nuova o più difficile, un compito per ciclo.'],
+    ['11:00', 'Pausa lunga: mobilità, poi lontano dagli schermi.'],
+    ['12:00', 'Pranzo non abbondante.'],
+    ['13:00', 'Calo del primo pomeriggio: pisolino di 10-20 minuti con la sveglia, una camminata o cose leggere come riordinare gli appunti.'],
+    ['14:00', 'Ciclo 4: esercizi, problemi, simulazioni.'],
+    ['15:00', 'Ciclo 5, solo se ne hai ancora: ripasso leggero.'],
+    ['Pomeriggio', 'Buon momento per l\'allenamento, se oggi tocca.'],
+    ['Sera', 'Libera: uscire va bene.'],
+    ...SERA] },
+  pomeriggio: { nome: 'Lavoro fino alle 15', cicli: 2, extra: 0, righe: [
+    ['6:00', 'Sveglia, luce all\'aperto nel tragitto se puoi.'],
+    ['Fine turno', 'Chiudi il lavoro in tre righe. Il venerdì anche la settimana: cosa resta per lunedì.'],
+    ['15:00', 'Pasto e stacco, con 15 minuti di camminata svelta all\'aperto.'],
+    ['16:00', 'Cicli 1-2, fino alle 18: difficoltà media, esercizi e ripasso con domande.'],
+    ['Sera', 'Il venerdì impegni fissi: se iniziano prima delle 18:30 fai un ciclo solo. Il sabato sera è libero.'] ] },
+  mezza: { nome: 'Mattina libera', cicli: 2, extra: 0, righe: [
+    ['6:00', 'Sveglia: se ieri hai fatto tardi, al massimo alle 7. Poi luce all\'aperto.'],
+    ['8:00', 'Cicli 1-2, fino alle 10. Se ieri hai fatto tardi, uno solo.'],
+    ['10:00', 'Revisione della settimana, 25 minuti.'],
+    ['Pomeriggio', 'Libero.'],
+    ['22:15', 'A letto: domani si lavora.'] ] },
+  riposo: { nome: 'Niente studio', cicli: 0, extra: 0, righe: [
+    ['6:00', 'Sveglia alla solita ora, al massimo un\'ora dopo.'],
+    ['Giorno', 'Oggi non è previsto studio: riposa davvero, senza sensi di colpa.'],
+    ...SERA] },
+};
+// Indice = getDay(): 0 domenica … 6 sabato.
+const SETTIMANA_TIPO = ['mezza', 'lavoro', 'libero', 'lavoro', 'libero', 'pomeriggio', 'pomeriggio'];
+const CICLI_STANDARD = SETTIMANA_TIPO.reduce((a, t) => a + TIPI_GIORNO[t].cicli, 0);
+const CICLI_MAX = CICLI_STANDARD + SETTIMANA_TIPO.reduce((a, t) => a + TIPI_GIORNO[t].extra, 0);
+const oreCicli = n => n * MIN_CICLO / 60;
+const cfuAnno = n => Math.round(oreCicli(n) * SETTIMANE_UTILI / ORE_CFU);
+
+function tempo() { return S.profilo.tempo; }
+const cicliDa = min => Math.round(min / (MIN_CICLO / 2)) / 2;
+function tipoDi(iso) { return (S.giorni[iso] || {}).tipo || SETTIMANA_TIPO[daIso(iso).getDay()]; }
+function previstiDi(iso) { return TIPI_GIORNO[tipoDi(iso)].cicli; }
+function fattiDi(iso) { return cicliDa(studioDi(iso)); }
+function datiSettimana(lun) {
+  const iso = isoGiorno(lun), st = tempo().settimane[iso] || {};
+  const gg = [...Array(7)].map((_, i) => { const d = new Date(lun); d.setDate(lun.getDate() + i); return isoGiorno(d); });
+  const fatti = gg.reduce((a, d) => a + fattiDi(d), 0), jolly = Math.min(JOLLY, st.jolly || 0);
+  const obiettivo = st.minima ? CICLI_MINIMI : gg.reduce((a, d) => a + previstiDi(d), 0);
+  return { iso, st, gg, fatti, jolly, obiettivo, totale: fatti + jolly };
+}
+function cambiaSettimana(iso, patch) {
+  tempo().settimane[iso] = { ...(tempo().settimane[iso] || {}), ...patch };
+  scriviProfilo(); render();
+}
+// La revisione della domenica prepara la settimana che inizia domani; negli altri giorni quella in corso.
+function settimanaDaPianificare() {
+  const l = lunedi(); if (new Date().getDay() === 0) l.setDate(l.getDate() + 7);
+  return isoGiorno(l);
+}
+// Percentuale del piano fatta nelle ultime 4 settimane complete da quando usi Tempo (jolly compresi).
+function costanza() {
+  const dal = tempo().dal; if (!dal) return null;
+  let fatto = 0, previsto = 0;
+  for (let i = 1; i <= 4; i++) {
+    const l = lunedi(); l.setDate(l.getDate() - 7 * i);
+    if (isoGiorno(l) < dal) break;
+    const w = datiSettimana(l);
+    fatto += Math.min(w.totale, w.obiettivo); previsto += w.obiettivo;
+  }
+  return previsto ? Math.round(fatto / previsto * 100) : null;
+}
+// Rientri: giorni in cui hai studiato dopo aver saltato un giorno di studio previsto (ultime 4 settimane).
+// Ripartire dopo un buco è il comportamento che conta di più per la costanza.
+function rientri() {
+  const oggi = isoGiorno(), dal = tempo().dal || oggi;
+  let n = 0, saltato = false, oggiRientro = false;
+  for (let i = 28; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const iso = isoGiorno(d); if (iso < dal) continue;
+    if (fattiDi(iso) > 0) { if (saltato) { n++; if (iso === oggi) oggiRientro = true; } saltato = false; }
+    else if (previstiDi(iso) && iso !== oggi) saltato = true;
+  }
+  return { n, oggi: oggiRientro };
+}
+function avvii() { return Object.values(S.giorni).flatMap(g => Object.values(g.avvii || {})); }
+const giorniA = iso => Math.round((daIso(iso) - daIso(isoGiorno())) / 864e5);
+const traGiorni = n => n === 0 ? 'oggi' : n === 1 ? 'domani' : `tra ${n} giorni`;
+function esamiFuturi() { const o = isoGiorno(); return tempo().esami.filter(e => e.data >= o).sort((a, b) => a.data < b.data ? -1 : 1); }
+// Ore che restano per un esame (25 per CFU, meno la parte già fatta, più il 20% di margine) e ritmo necessario.
+function calcoloEsame(e) {
+  const ore = e.cfu * ORE_CFU * (1 - (e.fatto || 0)) * CUSCINETTO, settimane = Math.max(giorniA(e.data) / 7, .5);
+  return { ore, aSettimana: ore / settimane };
+}
+const TAPPE = [
+  { g: 21, t: 'Programma coperto tutto. Chiedi al lavoro turni compatibili e niente straordinari, e controlla i permessi del tuo contratto.' },
+  { g: 14, t: 'Da qui all\'esame il sonno è protetto: niente notti corte.' },
+  { g: 7, t: 'Prima simulazione completa a tempo, in un giorno libero. Se va male e non c\'è margine, passa all\'appello dopo come scelta pianificata.' },
+  { g: 3, t: 'Seconda simulazione completa.' },
+  { g: 1, t: 'Punti deboli, poi ripasso leggero e sonno pieno.' },
+  { g: 0, t: 'Esame. Hai diritto a un permesso retribuito per sostenerlo (Statuto dei lavoratori, art. 10).' },
+];
+const senzaInizio = (s, parola) => String(s || '').trim().replace(new RegExp('^' + parola + '\\s+', 'i'), '');
+const pillProva = e => h('span', { class: 'pill ' + ({ forte: 'good', moderata: 'warn' }[e] || 'mute') }, { forte: 'prove forti', moderata: 'prove moderate' }[e] || 'prove deboli');
+function campoTesto(id, etichetta, valore, salva, ph, nota) {
+  return h('div', { class: 'field' }, h('label', { for: id }, etichetta),
+    h('input', { class: 'inp tx', id, type: 'text', autocomplete: 'off', value: valore || '', placeholder: ph || null, oninput: e => salva(e.target.value) }),
+    nota ? h('p', { class: 'small' }, nota) : null);
+}
+const scala = (id, da, a, val, scegli, basso, alto) => h('div', { class: 'stack', style: 'gap:6px' },
+  chips(id, Array.from({ length: a - da + 1 }, (_, i) => ({ v: da + i, l: String(da + i) })), val, scegli),
+  basso ? h('div', { class: 'scale-cap' }, h('span', null, basso), h('span', null, alto)) : null);
+
+/* ---------- Vista: Tempo ---------- */
+function vTempo() {
+  if (!tempo().dal) { tempo().dal = isoGiorno(); scriviProfilo(); }
+  const ap = S.ui.regole || (S.ui.regole = {});
+  return h('div', { class: 'stack' },
+    h('header', { class: 'vh' }, h('p', { class: 'eyebrow' }, 'Studio e lavoro'), h('h1', null, 'Tempo'),
+      h('p', { class: 'lead' }, 'La settimana di studio costruita sui tuoi turni: martedì e giovedì portano il peso, le sere sono solo extra. Se esci, non c\'è niente da recuperare.')),
+    cardStudioOggi(),
+    cardOggiTempo(),
+    cardSettimanaTempo(),
+    cardRevisione(),
+    cardObiettivi(),
+    h('div', { class: 'sec-t' }, h('h2', null, 'Esami'), h('span', { class: 'small' }, `${ORE_CFU} ore per CFU`)),
+    cardEsami(),
+    h('div', { class: 'sec-t' }, h('h2', null, 'Le regole'), h('span', { class: 'small' }, 'con il livello di prova')),
+    h('section', { class: 'card', style: 'gap:0;padding-block:6px' }, REGOLE.map((gr, i) => {
+      const d = h('details', { class: 'come-voce', open: !!ap[i] }, h('summary', null, gr.g),
+        h('div', { style: 'padding-bottom:8px' }, gr.r.map(x => h('div', { class: 'ev' }, h('span', { class: 't' }, x.t), x.e ? pillProva(x.e) : h('span'), x.d ? h('p', { class: 'd' }, x.d) : null))));
+      d.addEventListener('toggle', () => { ap[i] = d.open; });
+      return d;
+    })));
+}
+function titoloOggi(tipo, fatti) {
+  if (tipo.cicli) return `${num(fatti, 1)} di ${tipo.cicli} ${tipo.cicli === 1 ? 'ciclo' : 'cicli'}`;
+  if (fatti) return `${num(fatti, 1)} ${fatti === 1 ? 'ciclo' : 'cicli'} extra`;
+  return tipo.extra ? 'Studio facoltativo' : 'Oggi niente studio';
+}
+function cardOggiTempo() {
+  const oggi = isoGiorno(), tipo = TIPI_GIORNO[tipoDi(oggi)], fatti = fattiDi(oggi), r = rientri();
+  const ap = S.ui.aperti || (S.ui.aperti = {}), av = avvii();
+  const piano = h('details', { class: 'come', open: !!ap.piano }, h('summary', null, 'Il piano di oggi'),
+    h('dl', { class: 'kv piano', style: 'padding-top:6px' }, tipo.righe.flatMap(([o, t]) => [h('dt', null, o), h('dd', null, t)])));
+  piano.addEventListener('toggle', () => { ap.piano = piano.open; });
+  const ini = av.filter(a => a.iniziato), conUmore = av.filter(a => a.prima && a.dopo);
+  const media = k => num(conUmore.reduce((s, a) => s + a[k], 0) / conUmore.length, 1);
+  return h('section', { class: 'card key' },
+    h('div', { class: 'stack', style: 'gap:4px' }, h('p', { class: 'eyebrow' }, `Oggi · ${tipo.nome}`), h('h2', null, titoloOggi(tipo, fatti)),
+      !tipo.cicli && tipo.extra && !fatti ? h('p', { class: 'small' }, 'Un ciclo leggero dopo cena, solo se resti a casa e ne hai voglia.') : null),
+    r.oggi ? h('p', { class: 'banner good' }, 'Rientro dopo un giorno saltato: è la cosa che conta di più per la costanza.') : null,
+    campoTesto('tp-passo', 'Primo passo del prossimo ciclo', (tempo().passo || {}).t, v => { tempo().passo = { t: v.trim(), ts: Date.now() }; scriviProfilo(); },
+      'Es. apri il libro a pagina 112 e leggi il primo paragrafo', 'Un\'azione fisica di una riga, decisa prima: così non devi scegliere quando è ora di partire.'),
+    S.studio ? null : h('div', { class: 'row-btns' },
+      h('button', { class: 'btn', type: 'button', id: 'tp-inizia', onclick: avviaStudio }, 'Inizia a studiare'),
+      h('button', { class: 'btn ghost', type: 'button', id: 'tp-rimando', onclick: apriAvvio }, 'Sto rimandando')),
+    ini.length ? h('p', { class: 'small' }, `«Sto rimandando» ti ha fatto partire ${ini.length === 1 ? '1 volta' : ini.length + ' volte'}${conUmore.length ? `: umore da ${media('prima')} prima a ${media('dopo')} dopo` : ''}.`) : null,
+    piano,
+    h('div', { class: 'riga-link' },
+      h('button', { class: 'link', type: 'button', id: 'tp-manuale', onclick: cicloSenzaTimer }, 'Ciclo fatto senza timer'),
+      h('button', { class: 'link', type: 'button', id: 'tp-diverso', onclick: () => { S.ui.tipoOggi = !S.ui.tipoOggi; render(); } }, 'Oggi è diverso')),
+    S.ui.tipoOggi ? h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Che giornata è oggi?'),
+      (() => { const c = chips('tp-tipo', Object.entries(TIPI_GIORNO).map(([k, t]) => ({ v: k, l: t.nome })), tipoDi(oggi), cambiaTipoOggi); c.classList.add('wrap'); return c; })()) : null);
+}
+function cambiaTipoOggi(v) {
+  const d = isoGiorno(), g = giorno(d);
+  if (v === SETTIMANA_TIPO[new Date().getDay()]) delete g.tipo; else g.tipo = v;
+  S.ui.tipoOggi = false; scriviGiorno(d); render();
+}
+function cicloSenzaTimer() {
+  const d = isoGiorno(), g = giorno(d), id = uid();
+  g.studio = g.studio || {};
+  g.studio[id] = { inizio: Date.now() - MIN_CICLO * 6e4, min: MIN_CICLO, manuale: true };
+  scriviGiorno(d); render();
+  toast('Ciclo segnato.', { l: 'Annulla', fn: () => { delete g.studio[id]; scriviGiorno(d); render(); } });
+}
+function cardTempoInOggi() {
+  const oggi = isoGiorno(), tipo = TIPI_GIORNO[tipoDi(oggi)], passo = (tempo().passo || {}).t;
+  const revisione = new Date().getDay() === 0 && !(tempo().settimane[settimanaDaPianificare()] || {}).ts;
+  return h('section', { class: 'card' },
+    h('div', { class: 'stack', style: 'gap:4px' }, h('p', { class: 'eyebrow' }, `Studio · ${tipo.nome}`), h('h2', null, titoloOggi(tipo, fattiDi(oggi))),
+      passo ? h('p', { class: 'small' }, 'Primo passo: ', h('b', null, passo)) : null),
+    revisione ? h('p', { class: 'banner info' }, 'Oggi c\'è la revisione della settimana: 25 minuti.') : null,
+    h('button', { class: 'btn soft sm', type: 'button', id: 'oggi-tempo', style: 'align-self:flex-start', onclick: () => vai('tempo') }, 'Apri Tempo'));
+}
+function cardSettimanaTempo() {
+  const w = datiSettimana(lunedi()), oggi = isoGiorno(), L = ['L', 'M', 'M', 'G', 'V', 'S', 'D'], pct = costanza(), r = rientri();
+  const fatto = w.totale >= w.obiettivo;
+  return h('section', { class: 'card' },
+    h('div', { class: 'sec-t', style: 'padding-top:0' }, h('h2', null, 'Questa settimana'), h('span', { class: 'small' }, w.st.minima ? 'settimana minima' : 'piano standard')),
+    h('div', { class: 'ready' },
+      h('div', { class: 'val' }, num(w.totale, 1), h('small', null, '/' + w.obiettivo)),
+      h('div', { class: 'stack', style: 'gap:4px' }, h('span', { class: 'small' }, `cicli da ${MIN_CICLO} minuti${w.jolly ? `, di cui ${w.jolly} jolly` : ''}`),
+        fatto ? h('span', { class: 'pill good', style: 'align-self:flex-start' }, 'Obiettivo raggiunto') : null)),
+    h('div', { class: 'prog' }, h('i', { style: `transform:scaleX(${w.obiettivo ? clamp(w.totale / w.obiettivo, 0, 1) : 1})` })),
+    h('div', { class: 'week' }, w.gg.map((iso, i) => {
+      const f = fattiDi(iso), p = previstiDi(iso);
+      return h('div', { class: 'wd' + (iso === oggi ? ' oggi' : '') + (p && f >= p ? ' ok' : '') },
+        h('span', { class: 'l' }, L[i]), h('span', { class: 'n' }, f ? num(f, 1) : (iso < oggi && p ? '0' : '·')), h('span', { class: 'c' }, p ? '/' + p : 'extra'));
+    })),
+    h('p', { class: 'small' }, [pct != null ? `Ultime 4 settimane: ${pct}% del piano.` : null, r.n ? `Rientri dopo un giorno saltato: ${r.n}.` : null,
+      'Niente serie da non spezzare: conta la percentuale e conta ripartire.'].filter(Boolean).join(' ')),
+    h('div', { class: 'row-btns' },
+      h('button', { class: 'btn ghost sm', type: 'button', id: 'tp-jolly', disabled: w.jolly >= JOLLY || fatto, onclick: () => usaJolly(w) }, `Usa un jolly · ${JOLLY - w.jolly} su ${JOLLY}`),
+      h('button', { class: 'btn ghost sm', type: 'button', id: 'tp-minima', onclick: () => { cambiaSettimana(w.iso, { minima: !w.st.minima }); toast(w.st.minima ? 'Torni al piano standard.' : `Settimana minima: ${CICLI_MINIMI} cicli bastano e contano come riuscita.`); } },
+        w.st.minima ? 'Torna al piano standard' : 'Settimana storta')));
+}
+function usaJolly(w) {
+  const n = w.jolly + 1;
+  cambiaSettimana(w.iso, { jolly: n });
+  toast(n < JOLLY ? 'Jolly usato: te ne resta uno.' : 'Jolly usati tutti per questa settimana.', { l: 'Annulla', fn: () => cambiaSettimana(w.iso, { jolly: n - 1 }) });
+}
+function cardRevisione() {
+  const chiave = settimanaDaPianificare(), st = tempo().settimane[chiave] || {}, domenica = new Date().getDay() === 0;
+  if (st.ts) {
+    const n = (st.obiettivi || []).length;
+    return h('section', { class: 'card' },
+      h('div', { class: 'ex-top' }, h('h2', null, 'Revisione della settimana'), h('span', { class: 'pill good' }, 'fatta')),
+      h('p', { class: 'small' }, `Fatta ${dataLunga(new Date(st.ts))}: ${n === 1 ? '1 obiettivo' : n + ' obiettivi'}${st.minima ? ', settimana minima' : ''}${domenica ? ' per la settimana che inizia domani' : ''}.`),
+      h('button', { class: 'btn ghost sm', type: 'button', id: 'tp-rev-rifai', style: 'align-self:flex-start', onclick: apriRevisione }, 'Rifalla'));
+  }
+  return h('section', { class: 'card' + (domenica ? ' key' : '') },
+    h('h2', null, 'Revisione della settimana'),
+    h('p', { class: 'small' }, domenica ? 'È domenica: 25 minuti per guardare come è andata e scrivere il piano della prossima. Si chiude solo salvando il piano: riflettere senza ripianificare non basta.'
+      : 'Questa settimana non ha ancora un piano. Bastano 25 minuti: obiettivi, un se-allora e gli imprevisti.'),
+    h('button', { class: 'btn block' + (domenica ? '' : ' soft'), type: 'button', id: 'tp-rev', onclick: apriRevisione }, 'Inizia la revisione'));
+}
+function cardObiettivi() {
+  const st = tempo().settimane[isoGiorno(lunedi())];
+  if (!st || !(st.obiettivi || []).length) return null;
+  const ob = st.obiettivi, fatti = ob.filter(o => o.fatto).length, w = st.woop || {}, im = st.imprevisto || {};
+  return h('section', { class: 'card' },
+    h('div', { class: 'sec-t', style: 'padding-top:0' }, h('h2', null, 'Obiettivi della settimana'), h('span', { class: 'small mono' }, `${fatti}/${ob.length}`)),
+    h('div', null, ob.map((o, i) => h('button', { class: 'check', type: 'button', id: 'tp-ob-' + i, 'aria-pressed': String(!!o.fatto),
+      onclick: () => { o.fatto = !o.fatto; scriviProfilo(); render(); } },
+      h('span', { class: 'box' }, o.fatto ? svg(ICO_OK) : null),
+      h('span', { class: 'tx' }, o.t, ' ', h('span', { class: 'small' }, o.tipo === 'fare' ? '· fare' : '· capire'))))),
+    w.allora ? h('p', { class: 'banner info' }, h('b', null, 'Il tuo se-allora. '), `Se ${senzaInizio(w.se, 'se')}, allora ${senzaInizio(w.allora, 'allora')}.`) : null,
+    im.allora ? h('p', { class: 'small' }, h('b', null, 'Imprevisti: '), `se ${senzaInizio(im.se, 'se')}, allora ${senzaInizio(im.allora, 'allora')}.`) : null);
+}
+function cardEsami() {
+  const es = esamiFuturi(), passati = tempo().esami.filter(e => e.data < isoGiorno());
+  const tot = es.reduce((a, e) => a + calcoloEsame(e).aSettimana, 0), std = oreCicli(CICLI_STANDARD), max = oreCicli(CICLI_MAX);
+  const semaforo = !es.length ? null : tot <= std ? ['good', 'ci stai con il piano standard.']
+    : tot <= max ? ['warn', 'ci stai solo con tutti gli extra serali, quindi è fragile.']
+    : ['bad', 'con i tuoi orari non ci stai. Sposta un esame all\'appello dopo come scelta pianificata, non all\'ultimo momento.'];
+  return h('section', { class: 'card' },
+    semaforo ? h('p', { class: 'banner ' + semaforo[0] }, `Servono circa ${num(tot, tot < 10 ? 1 : 0)} ore di studio a settimana: ${semaforo[1]}`) : null,
+    es.length ? h('div', null, es.map(e => {
+      const c = calcoloEsame(e), dl = giorniA(e.data), tp = TAPPE.find(t => t.g <= dl);
+      const quando = new Date(daIso(e.data)); quando.setDate(quando.getDate() - tp.g);
+      return h('div', { class: 'esame' },
+        h('div', { class: 'ex-top' }, h('h3', null, `${e.nome} · ${e.cfu} CFU`), h('span', { class: 'pill ' + (dl <= 7 ? 'warn' : 'acc') }, traGiorni(dl))),
+        h('p', { class: 'small' }, `${dataLunga(daIso(e.data))}. Restano circa ${Math.round(c.ore)} ore, margine del 20% compreso: ${num(c.aSettimana, c.aSettimana < 10 ? 1 : 0)} ore a settimana.`),
+        h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Quanto hai già fatto'),
+          chips('es-fatto-' + e.id, [0, .25, .5, .75].map(v => ({ v, l: v * 100 + '%' })), e.fatto || 0, v => { e.fatto = v; scriviProfilo(); render(); })),
+        h('p', { class: 'small' }, h('b', null, tp.g === dl ? 'Oggi: ' : `${dataLunga(quando)}: `), tp.t),
+        h('button', { class: 'link', type: 'button', id: 'es-togli-' + e.id, style: 'align-self:flex-start', onclick: () => togliEsame(e) }, 'Togli'));
+    })) : h('p', { class: 'small' }, 'Aggiungi gli esami che prepari: l\'app calcola le ore che servono, ti dice se ci stai con i tuoi orari e segna le tappe a 3 settimane, 7 e 3 giorni.'),
+    passati.length ? h('div', { class: 'list' }, passati.map(e => h('div', { class: 'li' },
+      h('div', { style: 'min-width:0' }, h('div', { class: 't' }, e.nome), h('div', { class: 'd' }, `Appello del ${dataBreve(daIso(e.data))}`)),
+      h('button', { class: 'link', type: 'button', id: 'es-togli-' + e.id, onclick: () => togliEsame(e) }, 'Togli')))) : null,
+    S.ui.esame ? formEsame() : h('button', { class: 'btn soft block', type: 'button', id: 'es-nuovo', onclick: () => { S.ui.esame = { nome: '', cfu: '6', data: '' }; render(); } }, 'Aggiungi un esame'),
+    h('p', { class: 'small' }, `Il piano standard vale circa ${num(std, 0)} ore a settimana, circa ${cfuAnno(CICLI_STANDARD)} CFU l'anno; con tutti gli extra circa ${num(max, 0)} ore, ${cfuAnno(CICLI_MAX)} CFU. Meglio un esame principale alla volta, al massimo uno leggero in parallelo.`));
+}
+function formEsame() {
+  const f = S.ui.esame;
+  const salva = () => {
+    const cfu = Math.round(+String(f.cfu).replace(',', '.'));
+    if (!f.nome.trim()) return toast('Scrivi il nome dell\'esame.');
+    if (!(cfu >= 1 && cfu <= 30)) return toast('I CFU vanno da 1 a 30.');
+    if (!f.data || f.data < isoGiorno()) return toast('Scegli la data dell\'appello, da oggi in poi.');
+    tempo().esami.push({ id: uid(), nome: f.nome.trim(), cfu, data: f.data, fatto: 0 });
+    S.ui.esame = null; scriviProfilo(); render(); toast('Esame aggiunto.');
+  };
+  return h('div', { class: 'banner info stack', style: 'gap:10px' },
+    campoTesto('es-nome', 'Esame', f.nome, v => { f.nome = v; }, 'Es. Diritto privato'),
+    h('div', { class: 'field' }, h('label', { for: 'es-cfu' }, 'CFU'),
+      h('input', { class: 'inp', id: 'es-cfu', type: 'text', inputmode: 'numeric', autocomplete: 'off', value: f.cfu, oninput: e => { f.cfu = e.target.value; } })),
+    h('div', { class: 'field' }, h('label', { for: 'es-data' }, 'Data dell\'appello'),
+      h('input', { class: 'inp tx', id: 'es-data', type: 'date', min: isoGiorno(), value: f.data, oninput: e => { f.data = e.target.value; } })),
+    h('div', { class: 'row-btns' },
+      h('button', { class: 'btn sm', type: 'button', id: 'es-salva', onclick: salva }, 'Salva'),
+      h('button', { class: 'btn ghost sm', type: 'button', id: 'es-annulla', onclick: () => { S.ui.esame = null; render(); } }, 'Annulla')));
+}
+function togliEsame(e) {
+  const l = tempo().esami, i = l.indexOf(e); if (i < 0) return;
+  l.splice(i, 1); scriviProfilo(); render();
+  toast(`${e.nome} tolto.`, { l: 'Annulla', fn: () => { l.splice(i, 0, e); scriviProfilo(); render(); } });
+}
+
+/* ---------- Tempo: percorsi guidati ---------- */
+function guidato(eyebrow, titolo, cleanup) {
+  const corpo = h('div', { class: 'stack' }), nav = h('div', { class: 'row-btns' }), top = h('p', { class: 'eyebrow' }, eyebrow);
+  apriOverlay(h('div', { class: 'ov-body' },
+    h('div', { class: 'ov-top' }, h('div', null, top, h('h2', null, titolo)),
+      h('button', { class: 'btn ghost sm', type: 'button', id: 'gd-chiudi', onclick: () => chiudiOverlay() }, 'Chiudi')),
+    corpo, h('div', { style: 'flex:1' }), nav), cleanup);
+  return { corpo, nav, top };
+}
+// «Sto rimandando»: 5 minuti per partire. Nessun passo è stato testato come sequenza completa;
+// ognuno poggia su un meccanismo con prove (se-allora, togliere le tentazioni, compito iniziato che tende a essere ripreso).
+const SENTO = ['Noia', 'Ansia', 'Confusione', 'Stanchezza', 'Altro'];
+const MOTIVI = [
+  { v: 'partire', l: 'Non so da dove partire', n: 'Scegli il punto più ovvio, anche se non è il migliore.' },
+  { v: 'grande', l: 'È troppo grande', n: 'Non serve fare tutto: solo il primo pezzo, piccolo fino al ridicolo.' },
+  { v: 'pesante', l: 'È noioso o pesante', n: 'Cinque minuti si reggono anche quando il compito è pesante.' },
+  { v: 'esausto', l: 'Sono davvero esausto' },
+];
+const AMBIENTE = ['Telefono in un\'altra stanza o in un cassetto', 'Una sola finestra aperta sullo schermo', 'Il materiale aperto davanti a te'];
+const MIN_AVVIO = 5;
+function apriAvvio() {
+  audio();
+  const a = { sento: null, prima: null, motivo: null, dopo: null, quando: null, passo: (tempo().passo || {}).t || '', amb: {} };
+  let fase = 'sento', int = null, inizio = 0;
+  const g = guidato('Sto rimandando', 'Cinque minuti per partire', () => clearInterval(int));
+  const salva = extra => {
+    const d = isoGiorno(), gg = giorno(d), t = Date.now();
+    gg.avvii = gg.avvii || {};
+    gg.avvii[uid()] = { ts: t, sento: a.sento, prima: a.prima, motivo: a.motivo, dopo: a.dopo, ...extra };
+    tempo().passo = { t: a.passo.trim(), ts: t };
+    scriviGiorno(d); scriviProfilo();
+  };
+  const btn = (id, l, fn, cls = 'btn', dis = false) => h('button', { class: cls, type: 'button', id, onclick: fn, disabled: dis }, l);
+  function disegna() {
+    clearInterval(int);
+    const c = [], n = [];
+    if (fase === 'sento') {
+      c.push(h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Cosa senti adesso?'),
+        (() => { const x = chips('av-sento', SENTO.map(v => ({ v, l: v })), a.sento, v => { a.sento = v; disegna(); }); x.classList.add('wrap'); return x; })()));
+      if (a.sento) c.push(h('p', { class: 'banner info' }, 'È normale. Non serve avere voglia per iniziare: spesso la voglia arriva dopo aver iniziato.'));
+      c.push(h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Come stai, da 1 a 5?'), scala('av-prima', 1, 5, a.prima, v => { a.prima = v; disegna(); }, 'male', 'bene')));
+      n.push(btn('av-avanti', 'Avanti', () => { fase = 'motivo'; disegna(); }, 'btn', !(a.sento && a.prima)));
+    } else if (fase === 'motivo') {
+      c.push(h('h3', null, 'Perché lo eviti?'),
+        h('section', { class: 'card', style: 'padding-block:4px' }, h('div', { class: 'list' }, MOTIVI.map(m =>
+          h('button', { class: 'li-btn', type: 'button', id: 'av-m-' + m.v, onclick: () => { a.motivo = m.v; fase = m.v === 'esausto' ? 'rinvio' : 'passo'; disegna(); } },
+            h('span', { class: 't' }, m.l), h('span', { class: 'r' }, '›'))))));
+      n.push(btn('av-indietro', 'Indietro', () => { fase = 'sento'; disegna(); }, 'btn ghost'));
+    } else if (fase === 'rinvio') {
+      c.push(h('p', null, 'Va bene fermarsi, se lo decidi tu: un rinvio deciso, con giorno e primo passo, è diverso dal rimandare.'),
+        h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Quando riprendi?'),
+          (() => { const x = chips('av-quando', ['Stasera dopo cena', 'Domani', 'Prossimo giorno libero'].map(v => ({ v, l: v })), a.quando, v => { a.quando = v; disegna(); }); x.classList.add('wrap'); return x; })()),
+        campoTesto('av-passo', 'Il primo passo per quando riprendi', a.passo, v => { a.passo = v; ok(); }, 'Es. apri il libro a pagina 112'));
+      const b = btn('av-salva', 'Salva e fermati', () => { salva({ iniziato: false, rinvio: a.quando }); chiudiOverlay(); toast(`Riprendi: ${a.quando.toLowerCase()}. Il primo passo è salvato.`); });
+      const ok = () => { b.disabled = !(a.quando && a.passo.trim()); };
+      ok(); n.push(btn('av-indietro', 'Indietro', () => { fase = 'motivo'; disegna(); }, 'btn ghost'), b);
+    } else if (fase === 'passo') {
+      const e = esamiFuturi()[0], m = MOTIVI.find(x => x.v === a.motivo);
+      if (e) c.push(h('p', { class: 'banner info' }, `Per ${e.nome}: ${e.cfu} CFU, ${traGiorni(giorniA(e.data))}.`));
+      c.push(campoTesto('av-passo', 'La prossima azione fisica, piccola fino al ridicolo', a.passo, v => { a.passo = v; ok(); }, 'Es. apri il libro a pagina 112 e leggi il primo paragrafo', m && m.n));
+      const b = btn('av-avanti', 'Avanti', () => { fase = 'ambiente'; disegna(); });
+      const ok = () => { b.disabled = !a.passo.trim(); };
+      ok(); n.push(btn('av-indietro', 'Indietro', () => { fase = 'motivo'; disegna(); }, 'btn ghost'), b);
+    } else if (fase === 'ambiente') {
+      c.push(h('h3', null, 'Trenta secondi per togliere le tentazioni'),
+        h('div', null, AMBIENTE.map((t, i) => h('button', { class: 'check', type: 'button', id: 'av-amb-' + i, 'aria-pressed': String(!!a.amb[i]), onclick: () => { a.amb[i] = !a.amb[i]; disegna(); } },
+          h('span', { class: 'box' }, a.amb[i] ? svg(ICO_OK) : null), h('span', { class: 'tx' }, t)))));
+      n.push(btn('av-indietro', 'Indietro', () => { fase = 'passo'; disegna(); }, 'btn ghost'),
+        btn('av-via', `Via: ${MIN_AVVIO} minuti`, () => { inizio = Date.now(); tieniAcceso(true); fase = 'timer'; disegna(); }));
+    } else if (fase === 'timer') {
+      const resta = () => (inizio + MIN_AVVIO * 6e4 - Date.now()) / 1000;
+      const el = h('div', { class: 'st-big' }, mmss(resta()));
+      const tick = () => {
+        el.textContent = mmss(resta());
+        if (resta() <= 0) { beep(784, .25, .3); setTimeout(() => beep(988, .3, .3), 300); vibra([300, 120, 300]); fase = 'fine'; disegna(); }
+      };
+      c.push(h('p', { class: 'small', style: 'text-align:center' }, 'Fai solo questo:'), h('h3', { style: 'text-align:center' }, a.passo.trim()), el,
+        h('p', { class: 'small', style: 'text-align:center' }, 'Alla fine decidi tu se continuare.'));
+      n.push(btn('av-finito', 'Ho finito prima', () => { fase = 'fine'; disegna(); }, 'btn ghost'));
+      int = setInterval(tick, 500);
+    } else {
+      const min = Math.max(1, Math.round((Date.now() - inizio) / 6e4));
+      c.push(h('h3', null, 'Fatto: hai iniziato.'),
+        h('p', null, 'Continui con un ciclo intero o ti fermi? Anche fermarsi qui conta come riuscita.'),
+        h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Come stai adesso, da 1 a 5?'), scala('av-dopo', 1, 5, a.dopo, v => { a.dopo = v; disegna(); }, 'male', 'bene')));
+      n.push(btn('av-stop', 'Mi fermo qui', () => {
+        salva({ iniziato: true, continua: false });
+        const d = isoGiorno(), gg = giorno(d); gg.studio = gg.studio || {}; gg.studio[uid()] = { inizio, min };
+        scriviGiorno(d); chiudiOverlay(); toast('Hai iniziato: conta. Il primo passo resta salvato.');
+      }, 'btn ghost', !a.dopo),
+      btn('av-continua', 'Continuo', () => {
+        salva({ iniziato: true, continua: true });
+        chiudiOverlay(true); avviaStudio();
+        // I minuti appena fatti valgono come inizio del ciclo.
+        const st = S.studio; if (!st) return;
+        st.inizio -= min * 6e4; if (st.fine != null) st.fine -= min * 6e4;
+        salvaStudio();
+        render();
+        if (st.fine != null) toast(`Buono studio: i minuti appena fatti contano. Pausa alle ${ora(st.fine)}.`);
+      }, 'btn', !a.dopo));
+    }
+    g.corpo.replaceChildren(...c); g.nav.replaceChildren(...n);
+  }
+  disegna();
+}
+// Revisione della domenica: numeri, due voti, una riga, obiettivi, WOOP (una domanda per schermata), imprevisti.
+const VOTO = /\bvoto\b|\blode\b|\/\s*30|\bprendere\s+(un\s+|almeno\s+)?\d/i;
+function apriRevisione() {
+  const chiave = settimanaDaPianificare(), vecchia = tempo().settimane[chiave] || {};
+  const r = {
+    minima: !!vecchia.minima, controllo: vecchia.controllo || null, stress: vecchia.stress || null, riga: vecchia.riga || '',
+    obiettivi: [0, 1, 2].map(i => ({ t: '', tipo: 'capire', fatto: false, ...((vecchia.obiettivi || [])[i] || {}) })),
+    woop: { desiderio: '', risultato: '', ostacolo: '', se: '', allora: '', fattibile: null, ...(vecchia.woop || {}) },
+    imprevisto: { se: '', allora: '', ...(vecchia.imprevisto || {}) },
+  };
+  const PASSI = ['numeri', 'come', 'settimana', 'obiettivi', 'desiderio', 'risultato', 'ostacolo', 'piano', 'fattibile', 'imprevisti'];
+  let i = 0;
+  const g = guidato('', 'Revisione della settimana');
+  const testo = (id, lab, ogg, k, ph, nota) => campoTesto(id, lab, ogg[k], v => { ogg[k] = v; aggiorna(); }, ph, nota);
+  let bAvanti = null, vivo = null;
+  const ok = () => ({
+    come: r.controllo && r.stress,
+    obiettivi: r.obiettivi.some(o => o.t.trim()),
+    desiderio: r.woop.desiderio.trim(), risultato: r.woop.risultato.trim(), ostacolo: r.woop.ostacolo.trim(),
+    piano: r.woop.allora.trim(), fattibile: r.woop.fattibile,
+  }[PASSI[i]] ?? true);
+  function aggiorna() { if (bAvanti) bAvanti.disabled = !ok(); if (vivo) vivo(); }
+  function salva() {
+    tempo().settimane[chiave] = { ...vecchia, minima: r.minima, controllo: r.controllo, stress: r.stress, riga: r.riga.trim(),
+      obiettivi: r.obiettivi.filter(o => o.t.trim()).map(o => ({ t: o.t.trim(), tipo: o.tipo, fatto: !!o.fatto })),
+      woop: { ...r.woop, desiderio: r.woop.desiderio.trim(), risultato: r.woop.risultato.trim(), ostacolo: r.woop.ostacolo.trim(), se: r.woop.se.trim(), allora: r.woop.allora.trim() },
+      imprevisto: { se: r.imprevisto.se.trim(), allora: r.imprevisto.allora.trim() }, ts: Date.now() };
+    scriviProfilo(); chiudiOverlay(); toast('Piano della settimana salvato.');
+  }
+  function disegna() {
+    const p = PASSI[i], c = [];
+    vivo = null;
+    g.top.textContent = `Passo ${i + 1} di ${PASSI.length}`;
+    if (p === 'numeri') {
+      const w = datiSettimana(lunedi()), pct = costanza(), rr = rientri(), av = avvii().filter(a => a.ts >= lunedi().getTime());
+      c.push(h('h3', null, 'Guarda i numeri, senza giudicare'),
+        h('div', { class: 'stats' },
+          stat(`${num(w.totale, 1)}/${w.obiettivo}`, 'cicli questa settimana'), stat(pct != null ? pct + '%' : '–', 'del piano nelle ultime 4 settimane'),
+          stat(rr.n, 'rientri dopo un giorno saltato'), stat(av.length, 'volte «Sto rimandando»')),
+        h('p', { class: 'small' }, 'Servono per decidere la prossima settimana, non per darti un voto.'));
+    } else if (p === 'come') {
+      c.push(h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Quanto ti sei sentito in controllo del tuo tempo?'), scala('rv-controllo', 1, 5, r.controllo, v => { r.controllo = v; disegna(); }, 'per niente', 'del tutto')),
+        h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Quanto stress?'), scala('rv-stress', 1, 5, r.stress, v => { r.stress = v; disegna(); }, 'nessuno', 'moltissimo')),
+        testo('rv-riga', 'Una riga: cosa ha funzionato, cosa ti ha bloccato', r, 'riga', 'Es. martedì ok, giovedì perso col telefono'));
+    } else if (p === 'settimana') {
+      const es = esamiFuturi().slice(0, 3);
+      c.push(h('div', { class: 'field' }, h('span', { class: 'lab' }, 'La settimana che arriva'),
+        chips('rv-minima', [{ v: false, l: `Normale · ${CICLI_STANDARD} cicli` }, { v: true, l: `Minima · ${CICLI_MINIMI} cicli` }], r.minima, v => { r.minima = v; disegna(); }),
+        h('p', { class: 'small' }, 'Minima se prevedi un picco di lavoro, malattia o impegni: dichiarata in anticipo conta come riuscita, e tiene vivo il ritmo.')),
+        es.length ? h('p', { class: 'banner info' }, 'Esami in arrivo: ' + es.map(e => `${e.nome} ${traGiorni(giorniA(e.data))}`).join(', ') + '.') : null);
+    } else if (p === 'obiettivi') {
+      const avviso = h('p', { class: 'banner warn' }, 'Sembra un voto: scrivi un compito che dipende da te, per esempio «2 simulazioni del capitolo 4 entro domenica».');
+      vivo = () => { avviso.hidden = !r.obiettivi.some(o => VOTO.test(o.t)); };
+      c.push(h('p', { class: 'small' }, 'Al massimo 3. Compiti, non voti: verbo, quantità, entro quando. Su una materia nuova scegli Capire, vicino all\'esame Fare.'),
+        ...r.obiettivi.map((o, j) => h('div', { class: 'stack', style: 'gap:6px' },
+          campoTesto('rv-ob-' + j, `Obiettivo ${j + 1}${j ? ' (facoltativo)' : ''}`, o.t, v => { o.t = v; aggiorna(); }, j ? null : 'Es. completare 2 simulazioni del capitolo 4 entro domenica'),
+          chips('rv-tipo-' + j, [{ v: 'capire', l: 'Capire' }, { v: 'fare', l: 'Fare' }], o.tipo, v => { o.tipo = v; disegna(); }))),
+        avviso);
+    } else if (p === 'desiderio') {
+      if (!r.woop.desiderio && r.obiettivi[0].t) r.woop.desiderio = r.obiettivi[0].t;
+      c.push(testo('rv-desiderio', 'Desiderio: cosa vuoi ottenere questa settimana, impegnativo ma fattibile?', r.woop, 'desiderio', null, 'Parte da un obiettivo che hai scritto. Puoi riformularlo.'));
+    } else if (p === 'risultato') {
+      c.push(testo('rv-risultato', 'Risultato: qual è la cosa migliore che succede se ci riesci?', r.woop, 'risultato', 'Es. arrivo a domenica con il capitolo chiuso e meno ansia', 'Immaginala per qualche secondo, poi scrivila.'));
+    } else if (p === 'ostacolo') {
+      c.push(testo('rv-ostacolo', 'Ostacolo: cosa, dentro di te, è più probabile che ti blocchi?', r.woop, 'ostacolo', 'Es. martedì mattina apro il telefono «solo un attimo»', 'Un ostacolo tuo, non esterno: la voglia di telefono, la paura di non capire, la stanchezza dopo il lavoro.'));
+    } else if (p === 'piano') {
+      if (!r.woop.se && r.woop.ostacolo) r.woop.se = r.woop.ostacolo;
+      c.push(h('p', { class: 'small' }, 'Il piano «se-allora» è la tecnica con più prove per passare dall\'intenzione all\'azione.'),
+        testo('rv-se', 'Se…', r.woop, 'se'),
+        testo('rv-allora', '…allora', r.woop, 'allora', 'Es. lascio il telefono in cucina e apro il libro a pagina 112', 'Un\'azione precisa, con quando e dove.'));
+    } else if (p === 'fattibile') {
+      c.push(h('div', { class: 'field' }, h('span', { class: 'lab' }, 'Quanto è probabile che ci riesca, da 1 a 10?'), scala('rv-fatt', 1, 10, r.woop.fattibile, v => { r.woop.fattibile = v; disegna(); })),
+        r.woop.fattibile && r.woop.fattibile < 6 ? h('div', { class: 'banner warn stack', style: 'gap:8px' }, h('p', null, 'Sotto 6 conviene ridurre l\'obiettivo: meglio piccolo e fatto.'),
+          h('button', { class: 'link', type: 'button', id: 'rv-riduci', style: 'align-self:flex-start', onclick: () => { i = PASSI.indexOf('obiettivi'); disegna(); } }, 'Riduci gli obiettivi')) : null);
+    } else {
+      c.push(h('p', { class: 'small' }, 'Facoltativo: un se-allora per l\'imprevisto più probabile. Esempi: se il lavoro sfora, allora sposto il ciclo al 5° di martedì o lo riduco a 25 minuti. Se esco la sera prima di un giorno libero, allora scrivo il primo passo prima di uscire.'),
+        testo('rv-imp-se', 'Se…', r.imprevisto, 'se', 'Es. il lavoro sfora'),
+        testo('rv-imp-allora', '…allora', r.imprevisto, 'allora', 'Es. faccio il ciclo giovedì alle 15'));
+    }
+    const ultimo = i === PASSI.length - 1;
+    bAvanti = h('button', { class: 'btn', type: 'button', id: 'rv-avanti', onclick: () => { if (ultimo) salva(); else { i++; disegna(); } } }, ultimo ? 'Salva il piano' : 'Avanti');
+    g.corpo.replaceChildren(...c);
+    g.nav.replaceChildren(...[i ? h('button', { class: 'btn ghost', type: 'button', id: 'rv-indietro', onclick: () => { i--; disegna(); } }, 'Indietro') : null, bAvanti].filter(Boolean));
+    aggiorna();
+  }
+  disegna();
+}
+
+/* ---------- Tempo: le regole, con il livello di prova ---------- */
+const REGOLE = [
+  { g: 'Iniziare quando rimandi', r: [
+    { t: 'Decidi prima quando, dove e con quale primo passo', e: 'forte', d: 'Il piano «se-allora» (se sono alla scrivania alle 8, allora apro il libro a pagina 112) aiuta a passare all\'azione in centinaia di esperimenti. Rileggerlo prima di iniziare lo rende più efficace.' },
+    { t: 'Si rimanda per scappare da un disagio, non per pigrizia', e: 'moderata', d: 'Rimandare dà sollievo subito da noia, ansia o confusione. Per questo serve un inizio piccolo e già deciso, non più forza di volontà.' },
+    { t: 'Inizia con 5 minuti', e: 'debole', d: 'La regola dei 5 minuti non è mai stata testata da sola. Però un compito iniziato tende a essere ripreso: è il motivo per cui conviene partire in piccolo.' },
+    { t: 'Dopo aver rimandato, perdonati e riparti', e: 'debole', d: 'Criticarsi non aiuta a ripartire; trattarsi con comprensione sembra aiutare, ma gli studi sono pochi.' },
+    { t: 'Le scadenze che ti imponi da solo non bastano', e: 'debole', d: 'Il famoso studio sulle scadenze autoimposte non ha retto alla replica. Funziona meglio fissare quando inizi, non solo quando finisci.' },
+  ] },
+  { g: 'Concentrazione e telefono', r: [
+    { t: 'Un ciclo, un compito, un obiettivo di una riga', e: 'moderata', d: 'Cambiare compito ha un costo e una parte dell\'attenzione resta su quello di prima.' },
+    { t: 'Telefono in un\'altra stanza durante i cicli', e: 'moderata', d: 'Serve a non prenderlo in mano. L\'idea che il telefono sul tavolo «rubi» attenzione anche se non lo tocchi non ha retto alle repliche: il danno lo fanno le interruzioni e i controlli.' },
+    { t: 'Limiti giornalieri per le app, scelti da te', e: 'forte', d: 'In un grande esperimento i limiti scelti dagli utenti hanno ridotto l\'uso del telefono in modo stabile. Impostali in Benessere digitale.' },
+    { t: 'Notifiche in 3 momenti al giorno, non spente per sempre', e: 'debole', d: 'Ricevere le notifiche a blocchi (per esempio 12:30, 18:00, 21:00) ha migliorato attenzione e stress; spegnerle tutte ha aumentato l\'ansia. Un solo esperimento.' },
+    { t: 'Posta di lavoro mai fuori orario', e: 'moderata', d: 'Staccare davvero dal lavoro aiuta il recupero; occuparsene nel tempo libero lo riduce.' },
+    { t: 'Un pensiero che arriva durante il ciclo: scrivilo e torna', e: 'debole', d: 'Annotalo su un foglio con quando te ne occuperai. Scrivere un piano per le cose in sospeso riduce i pensieri intrusivi in laboratorio.' },
+    { t: 'Prima di interromperti scrivi da dove riparti', e: 'moderata', d: 'Una nota di un minuto, dove sei e prossimo passo, riduce l\'attenzione che resta sul compito interrotto. Usa il campo «Primo passo».' },
+    { t: 'Silenzio o suoni senza parole', e: 'moderata', d: 'Mentre leggi o scrivi, il parlato e le canzoni con testo sono i suoni che disturbano di più.' },
+  ] },
+  { g: 'Energia e sonno', r: [
+    { t: 'Almeno 7 ore di sonno', e: 'forte', d: 'A letto tra le 22:15 e le 22:30 con sveglia alle 6 fanno circa 7 ore e mezza. Il sonno delle settimane prima conta per i voti più della notte prima dell\'esame.' },
+    { t: 'Sveglia regolare, al massimo un\'ora dopo nei giorni liberi', e: 'moderata', d: 'Orari regolari aiutano; recuperare 1-2 ore nel weekend va bene, meglio andando a letto prima.' },
+    { t: 'Luce all\'aperto al mattino, luci basse la sera', e: 'moderata', d: '15-30 minuti fuori nelle prime ore e luci calde dalle 20 aiutano a tenere regolare l\'orologio interno.' },
+    { t: 'Stop a social, chat e giochi 45 minuti prima di dormire', e: 'moderata', d: 'Lo schermo in sé conta poco: conta l\'uso che ti tiene sveglio e sposta l\'ora di andare a letto.' },
+    { t: 'Studio difficile nelle mattine libere, la sera solo cose leggere', e: 'moderata', d: 'Dopo una giornata di lavoro la stanchezza è reale. L\'ora «perfetta» per il proprio cronotipo invece ha prove incostanti.' },
+    { t: 'Primo pomeriggio: pisolino breve o camminata', e: 'moderata', d: 'Un pisolino di 10-20 minuti con la sveglia, non dopo le 15:30, dà una piccola spinta per un paio d\'ore. Oltre i 30 minuti ci si sveglia intontiti.' },
+    { t: 'Dopo il lavoro: chiudi in tre righe e stacca prima di studiare', e: 'debole', d: 'Le singole parti hanno prove moderate (staccare, muoversi); la sequenza è una scelta pratica.' },
+    { t: '10-20 minuti di camminata svelta prima di studiare', e: 'forte', d: 'L\'effetto su attenzione e concentrazione è piccolo ma confermato.' },
+    { t: 'Niente notti in bianco prima di un esame', e: 'moderata', d: 'Il sonno fissa quello che hai studiato; perderlo costa più di quanto rendono le ore in più.' },
+    { t: 'La forza di volontà non «finisce»', e: 'forte', d: 'L\'idea che l\'autocontrollo si esaurisca come una batteria non ha retto a repliche con migliaia di persone. Se sei stanco cambia compito o fai una pausa senza schermo.' },
+  ] },
+  { g: 'Costanza e giorni saltati', r: [
+    { t: 'Un\'abitudine richiede mesi, non 21 giorni', e: 'moderata', d: 'In mediana circa 2 mesi, spesso di più. Il calo verso la terza settimana è normale: per questo le prime settimane contano solo il piano standard.' },
+    { t: 'Obiettivo settimanale, non orari rigidi', e: 'moderata', d: 'Con orari flessibili le persone hanno fatto di più e hanno continuato più a lungo che con una finestra fissa.' },
+    { t: '2 jolly a settimana', e: 'moderata', d: 'Gli obiettivi con un paio di giorni di riserva portano a risultati migliori degli obiettivi senza margine.' },
+    { t: 'Se salti, rientra subito anche con 1 ciclo o 5 minuti', e: 'moderata', d: 'Saltare un giorno non rovina un\'abitudine. In un grande studio la cosa che ha aiutato di più era un premio per tornare dopo un allenamento saltato: qui contano i rientri, non le serie.' },
+    { t: 'Esci una sera: niente da recuperare', e: 'moderata', d: 'Le sere non fanno parte del piano standard. Prima di uscire scrivi il primo passo di domani.' },
+    { t: 'Settimana storta prevista: dichiarala minima', e: 'debole', d: 'Picco di lavoro, malattia, impegni: 5 cicli contano come riuscita e tengono vivo il ritmo.' },
+    { t: 'Per 3 settimane sotto metà piano: riduci il piano', e: 'debole', d: 'Un piano che non regge è troppo alto: si abbassa, non si «recupera».' },
+    { t: 'Scrivi cosa fai e rivedilo ogni settimana', e: 'forte', d: 'Tenere traccia dei progressi aiuta a raggiungere gli obiettivi, di più se lo scrivi e lo rivedi. La revisione deve finire con un piano nuovo.' },
+  ] },
+  { g: 'Studiare e lavorare', r: [
+    { t: '1 CFU vale 25 ore tra lezioni e studio', e: 'forte', d: 'È la norma (D.M. 270/2004). Dopo i primi esami conta quante ore ti servono davvero per CFU.' },
+    { t: `Con il piano standard chiudi circa ${cfuAnno(CICLI_STANDARD)} CFU l'anno`, e: 'debole', d: `${CICLI_STANDARD} cicli a settimana sono circa ${num(oreCicli(CICLI_STANDARD), 0)} ore; con tutti gli extra circa ${num(oreCicli(CICLI_MAX), 0)} ore e ${cfuAnno(CICLI_MAX)} CFU. È un calcolo su ${SETTIMANE_UTILI} settimane utili, da verificare sui tuoi dati.` },
+    { t: 'Il lavoro pesa poco sui voti, molto sui tempi', e: 'forte', d: 'Chi lavora durante gli studi prende voti quasi uguali, ma si laurea più tardi e lascia più spesso. Guarda i CFU chiusi a semestre, non solo la media.' },
+    { t: 'I tuoi diritti: Statuto dei lavoratori, art. 10', e: 'forte', d: 'Turni che agevolino frequenza ed esami, niente straordinari obbligatori né lavoro nei riposi, permessi retribuiti per sostenere gli esami. Le «150 ore» dipendono dal tuo contratto collettivo.' },
+    { t: 'Un esame principale alla volta', e: 'debole', d: 'Al massimo uno leggero in parallelo. Punta al primo appello e tieni il successivo come piano B dichiarato.' },
+  ] },
+  { g: 'Se-allora pronti', r: [
+    { t: 'Se lunedì o mercoledì resto a casa la sera', d: 'allora dopo cena faccio un ciclo leggero già impostato. Se esco, non recupero niente.' },
+    { t: 'Se esco la sera prima di un giorno libero', d: 'allora prima di uscire scrivo il primo passo, mi sveglio al massimo un\'ora dopo e sposto tutto di un\'ora.' },
+    { t: 'Se il lavoro sfora o cambia turno', d: 'allora sposto il ciclo al 5° di martedì o giovedì, oppure lo riduco a 25 minuti.' },
+    { t: 'Se alle 8 sono alla scrivania', d: 'allora il telefono è in un\'altra stanza e apro subito il primo passo scritto ieri sera.' },
+    { t: 'Se mi accorgo di aver preso il telefono durante un ciclo', d: 'allora lo porto in un\'altra stanza e riparto dal primo passo.' },
+    { t: 'Se non so da dove partire', d: 'allora premo «Sto rimandando».' },
+    { t: 'Se un ciclo finisce a metà di un argomento', d: 'allora scrivo il primo passo per la prossima volta.' },
+  ] },
+  { g: 'Consigli famosi senza prove', r: [
+    { t: 'Matrice di Eisenhower, «mangia il rospo», GTD, time blocking', d: 'Nessuno studio li ha testati direttamente. Usali se ti aiutano, ma non sono scienza. È provato invece che tendiamo a scegliere l\'urgente anche quando l\'altro compito vale di più.' },
+    { t: 'Cicli naturali di 90 minuti', d: 'Non confermati: la durata dei cicli scegline una con cui studi davvero.' },
+    { t: '21 giorni per un\'abitudine', d: 'Smentito: in mediana servono circa 2 mesi, con grandi differenze tra persone.' },
+    { t: '«4 ore di lavoro profondo al giorno»', d: 'Il numero viene da una citazione di seconda mano; nessuno ha misurato un limite preciso. Il tetto di circa 4 ore nella scheda Pause è una regola pratica.' },
+    { t: 'Attenzione che crolla dopo 10 minuti', d: 'È un mito: non c\'è un limite fisso.' },
+    { t: '«Servono 23 minuti per riconcentrarsi»', d: 'Il dato misura quanto si impiega a tornare al compito interrotto, non a riconcentrarsi.' },
+  ] },
+];
 
 /* ---------- Pausa guidata ---------- */
 function apriPausa(durata) {
