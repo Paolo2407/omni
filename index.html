@@ -2203,7 +2203,28 @@ function riepilogoPause(n) {
 function durataEs(e) { return e.lati ? `2 × ${e.s / 2} s` : `${e.s} s`; }
 
 // Il blocco è finito e la pausa è in attesa (in modalità libera "fine" vale null finché non premi Fine blocco).
-function inPausa(st) { return !!st && st.fine != null && Date.now() >= st.fine; }
+function inPausa(st) { return !!st && !sospeso(st) && st.fine != null && Date.now() >= st.fine; }
+// Sospensione (chiamata, commissione): st.ferma = quando hai sospeso, st.tolto = millisecondi sospesi già chiusi.
+// Il tempo sospeso non conta come studio; nei blocchi a tempo, alla ripresa la fine si sposta in avanti.
+function sospeso(st) { return !!st && st.ferma != null; }
+function msStudiati(st) {
+  const t = sospeso(st) ? st.ferma : Date.now();
+  return (st.fine != null ? Math.min(t, st.fine) : t) - st.inizio - (st.tolto || 0);
+}
+function chiudiSospensione(st) {
+  if (!sospeso(st)) return;
+  const d = Date.now() - st.ferma;
+  st.tolto = (st.tolto || 0) + d; if (st.fine != null) st.fine += d; st.ferma = null;
+}
+function sospendiStudio() {
+  const st = S.studio; if (!st || sospeso(st) || inPausa(st)) return;
+  st.ferma = Date.now(); salvaStudio(); render(); toast('Timer sospeso: il tempo che passa non conta come studio.');
+}
+function riprendiStudio() {
+  const st = S.studio; if (!sospeso(st)) return;
+  audio(); chiudiSospensione(st); salvaStudio(); render();
+  toast(st.libera ? 'Si riparte.' : `Si riparte. Pausa attiva alle ${ora(st.fine)}.`);
+}
 function statoStudio() { return S.studio ? (inPausa(S.studio) ? 'pausa' : 'studio') : null; }
 function pausaAttiva(st) { return Math.min(st.pausa, PAUSA_ATTIVA_MAX); }
 function riposoDopo(st) { return Math.max(0, st.pausa - pausaAttiva(st)); }
@@ -2218,7 +2239,7 @@ function blocchiDiFila(t) {
   for (const x of b) { if (rif - (x.inizio + x.min * 6e4) > PAUSA_COLLEGA * 6e4) break; n++; rif = x.inizio; }
   return n;
 }
-function minutiStudiati(st) { return Math.round(((st.fine != null ? Math.min(Date.now(), st.fine) : Date.now()) - st.inizio) / 6e4); }
+function minutiStudiati(st) { return Math.round(msStudiati(st) / 6e4); }
 function salvaStudio() { lsSet(LS_STUDIO, S.studio); }
 function avviaStudio() {
   audio();
@@ -2239,6 +2260,7 @@ function avviaStudio() {
 // Modalità libera: chiudi il blocco quando vuoi; la pausa dipende da quanto hai studiato.
 function fineBloccoLibero() {
   const st = S.studio; if (!st || !st.libera) return;
+  chiudiSospensione(st);
   st.fine = Date.now(); st.min = minutiStudiati(st);
   st.pausa = st.lunga ? Math.max(PAUSA_LUNGA, pausaLibera(st.min)) : pausaLibera(st.min);
   st.avvisato = true; salvaStudio(); render();
@@ -2263,8 +2285,12 @@ function chiudiBlocco() {
 function fermaStudio() { chiudiBlocco(); render(); toast('Timer di studio fermato.'); }
 function tickStudio() {
   const st = S.studio; if (!st) return;
+  if (sospeso(st)) {
+    document.querySelectorAll('[data-st-sosp]').forEach(el => { el.textContent = mmss((Date.now() - st.ferma) / 1000); });
+    return;
+  }
   if (st.libera && st.fine == null) {
-    const su = (Date.now() - st.inizio) / 1000;
+    const su = msStudiati(st) / 1000;
     document.querySelectorAll('[data-st-tempo]').forEach(el => { el.textContent = mmss(su); });
     if (su < AVVISO_LIBERA * 60 || st.avvisato) return;
     st.avvisato = true; salvaStudio();
@@ -2274,7 +2300,7 @@ function tickStudio() {
   }
   const left = (st.fine - Date.now()) / 1000;
   document.querySelectorAll('[data-st-tempo]').forEach(el => { el.textContent = mmss(left); });
-  document.querySelectorAll('[data-st-prog]').forEach(el => { el.style.transform = `scaleX(${clamp(1 - left * 1000 / (st.fine - st.inizio), 0, 1)})`; });
+  document.querySelectorAll('[data-st-prog]').forEach(el => { el.style.transform = `scaleX(${clamp(1 - left * 1000 / (st.fine - st.inizio - (st.tolto || 0)), 0, 1)})`; });
   if (left > 0 || st.avvisato) return;
   st.avvisato = true; salvaStudio();
   beep(784, .25, .3); setTimeout(() => beep(988, .25, .3), 300); setTimeout(() => beep(1175, .45, .3), 600);
@@ -2336,22 +2362,34 @@ function cardTimerStudio() {
         h('button', { class: 'btn ghost sm', type: 'button', id: 'st-rimanda', onclick: rimandaPausa }, st.libera ? 'Continua a studiare' : 'Ancora 5 minuti'),
         h('button', { class: 'btn ghost sm', type: 'button', id: 'st-basta', onclick: fermaStudio }, 'Basta studio')));
   }
+  if (sospeso(st)) {
+    return h('section', { class: 'card key' },
+      h('p', { class: 'eyebrow' }, `Studio sospeso alle ${ora(st.ferma)}`),
+      h('div', { class: 'st-big', style: 'opacity:.45' }, mmss(st.libera ? msStudiati(st) / 1000 : (st.fine - st.ferma) / 1000)),
+      h('p', { class: 'small', style: 'text-align:center' }, 'Il tempo è fermo e non conta come studio. Sospeso da ',
+        h('b', { class: 'mono', 'data-st-sosp': '' }, mmss((Date.now() - st.ferma) / 1000)), '.'),
+      h('div', { class: 'row-btns' },
+        h('button', { class: 'btn', type: 'button', id: 'st-riprendi', onclick: riprendiStudio }, 'Riprendi'),
+        h('button', { class: 'btn ghost', type: 'button', id: 'st-ferma', onclick: fermaStudio }, 'Ferma')));
+  }
   if (st && st.libera) {
     return h('section', { class: 'card key' },
       h('p', { class: 'eyebrow' }, `Studio libero dalle ${ora(st.inizio)}${st.lunga ? ' · poi pausa lunga' : ''}`),
-      h('div', { class: 'st-big', 'data-st-tempo': '' }, mmss((Date.now() - st.inizio) / 1000)),
+      h('div', { class: 'st-big', 'data-st-tempo': '' }, mmss(msStudiati(st) / 1000)),
       h('p', { class: 'small', style: 'text-align:center' }, 'Quando ti fermi premi Fine blocco: la pausa è circa un quinto del tempo studiato. A 90 minuti ti avviso.'),
       h('div', { class: 'row-btns' },
         h('button', { class: 'btn', type: 'button', id: 'st-fine', onclick: fineBloccoLibero }, 'Fine blocco'),
+        h('button', { class: 'btn ghost', type: 'button', id: 'st-sospendi', onclick: sospendiStudio }, 'Sospendi'),
         h('button', { class: 'btn ghost', type: 'button', id: 'st-ferma', onclick: fermaStudio }, 'Ferma')));
   }
   if (st) {
     return h('section', { class: 'card key' },
       h('p', { class: 'eyebrow' }, `Studio · ${st.min} minuti dalle ${ora(st.inizio)}`),
       h('div', { class: 'st-big', 'data-st-tempo': '' }, mmss((st.fine - Date.now()) / 1000)),
-      h('div', { class: 'prog' }, h('i', { 'data-st-prog': '', style: `transform:scaleX(${clamp((Date.now() - st.inizio) / (st.fine - st.inizio), 0, 1)})` })),
+      h('div', { class: 'prog' }, h('i', { 'data-st-prog': '', style: `transform:scaleX(${clamp(msStudiati(st) / (st.fine - st.inizio - (st.tolto || 0)), 0, 1)})` })),
       h('p', { class: 'small', style: 'text-align:center' }, `Alle ${ora(st.fine)}: ${st.lunga ? 'pausa lunga, ' : ''}${testoPausa(st)}.`),
       h('div', { class: 'row-btns' },
+        h('button', { class: 'btn ghost', type: 'button', id: 'st-sospendi', onclick: sospendiStudio }, 'Sospendi'),
         h('button', { class: 'btn ghost', type: 'button', id: 'st-ora', onclick: () => apriPausa(pausaAttiva(st)) }, 'Pausa adesso'),
         h('button', { class: 'btn ghost', type: 'button', id: 'st-ferma', onclick: fermaStudio }, 'Ferma')));
   }
@@ -2387,11 +2425,19 @@ function cardStudioOggi() {
       h('h2', null, 'Alzati: è ora della pausa'),
       h('button', { class: 'btn block', type: 'button', id: 'oggi-pausa', onclick: () => apriPausa(pausaAttiva(st)) }, `Inizia la pausa · ${pausaAttiva(st)} min`));
   }
+  if (sospeso(st)) {
+    return h('section', { class: 'card' },
+      h('div', { class: 'ex-top' },
+        h('div', { style: 'min-width:0' }, h('p', { class: 'eyebrow' }, 'Studio sospeso'),
+          h('p', { class: 'small' }, `Dalle ${ora(st.ferma)}: il tempo non conta come studio`)),
+        h('span', { class: 'st-mini', 'data-st-sosp': '' }, mmss((Date.now() - st.ferma) / 1000))),
+      h('button', { class: 'btn sm', type: 'button', id: 'oggi-riprendi', onclick: riprendiStudio }, 'Riprendi'));
+  }
   return h('section', { class: 'card' },
     h('div', { class: 'ex-top' },
       h('div', { style: 'min-width:0' }, h('p', { class: 'eyebrow' }, st.libera ? 'Studio libero in corso' : 'Studio in corso'),
         h('p', { class: 'small' }, st.libera ? `Dalle ${ora(st.inizio)}` : `Pausa attiva alle ${ora(st.fine)}`)),
-      h('span', { class: 'st-mini', 'data-st-tempo': '' }, mmss(st.libera ? (Date.now() - st.inizio) / 1000 : (st.fine - Date.now()) / 1000))),
+      h('span', { class: 'st-mini', 'data-st-tempo': '' }, mmss(st.libera ? msStudiati(st) / 1000 : (st.fine - Date.now()) / 1000))),
     h('button', { class: 'btn ghost sm', type: 'button', id: 'oggi-studio', onclick: () => vai('pause') }, 'Apri il timer'));
 }
 
@@ -3507,7 +3553,9 @@ async function avvia() {
   const st = lsGet(LS_STUDIO);
   if (st && st.inizio && (st.fine || st.libera)) {
     // Un blocco libero mai chiuso da più di 6 ore viene lasciato cadere.
-    const vecchio = st.fine != null ? Date.now() - st.fine > 3 * 3600e3 : Date.now() - st.inizio > 6 * 3600e3;
+    // Un timer sospeso resta valido per 12 ore dalla sospensione.
+    const vecchio = st.ferma != null ? Date.now() - st.ferma > 12 * 3600e3
+      : st.fine != null ? Date.now() - st.fine > 3 * 3600e3 : Date.now() - st.inizio - (st.tolto || 0) > 6 * 3600e3;
     if (vecchio) lsSet(LS_STUDIO, null);
     else { S.studio = st; if (inPausa(st) && !S.sessione) S.vista = 'pause'; }
   }
